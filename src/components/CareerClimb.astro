@@ -25,17 +25,17 @@ const DIST_KM = 60;
     <svg class="climb-svg" id="climb-svg" viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="cl-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ff5b2e" stop-opacity="0.35" />
-          <stop offset="1" stop-color="#ff5b2e" stop-opacity="0" />
+          <stop offset="0" style="stop-color: var(--paint); stop-opacity: 0.32" />
+          <stop offset="1" style="stop-color: var(--paint); stop-opacity: 0" />
         </linearGradient>
         <clipPath id="cl-clip"><rect id="cl-clip-rect" x="0" y="0" width="0" height="340" /></clipPath>
       </defs>
       <g id="cl-grid"></g>
-      <path id="cl-area-base" fill="#14171b" />
-      <path id="cl-line-base" fill="none" stroke="#2a2e36" stroke-width="2" vector-effect="non-scaling-stroke" />
+      <path id="cl-area-base" style="fill: var(--surface-2)" />
+      <path id="cl-line-base" fill="none" style="stroke: var(--line)" stroke-width="2" vector-effect="non-scaling-stroke" />
       <g clip-path="url(#cl-clip)">
         <path id="cl-area" fill="url(#cl-fill)" />
-        <path id="cl-line" fill="none" stroke="#ff5b2e" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+        <path id="cl-line" fill="none" style="stroke: var(--paint-line)" stroke-width="2.5" vector-effect="non-scaling-stroke" />
       </g>
       <g id="cl-flags"></g>
     </svg>
@@ -95,14 +95,14 @@ const DIST_KM = 60;
   for (let km = 0; km <= DIST_KM; km += 10) {
     const l = document.createElementNS(NS, 'line');
     const x = (km / DIST_KM) * W;
-    Object.entries({ x1: x, x2: x, y1: TOP - 20, y2: H, stroke: '#1b1e23', 'vector-effect': 'non-scaling-stroke' }).forEach(([k, v]) => l.setAttribute(k, String(v)));
+    Object.entries({ x1: x, x2: x, y1: TOP - 20, y2: H, style: 'stroke: var(--line-2)', 'vector-effect': 'non-scaling-stroke' }).forEach(([k, v]) => l.setAttribute(k, String(v)));
     grid.appendChild(l);
   }
   const flags = document.getElementById('cl-flags')!;
   stages.slice(1).forEach((s) => {
     const x = s.x * W, y = yOf(elev(s.x));
     const pole = document.createElementNS(NS, 'line');
-    Object.entries({ x1: x, x2: x, y1: y - 6, y2: y - 30, stroke: '#ece7dd', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }).forEach(([k, v]) => pole.setAttribute(k, String(v)));
+    Object.entries({ x1: x, x2: x, y1: y - 6, y2: y - 30, style: 'stroke: var(--fg)', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }).forEach(([k, v]) => pole.setAttribute(k, String(v)));
     flags.appendChild(pole);
   });
 
@@ -161,21 +161,21 @@ const DIST_KM = 60;
 <style>
   .climb { position: relative; height: 420vh; margin: 0 calc(-1 * var(--gutter)); }
   .climb-sticky { position: sticky; top: 0; height: 100svh; display: grid; grid-template-rows: auto auto 1fr auto; padding: 84px var(--gutter) 28px; overflow: hidden; }
-  .climb-head h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(2rem, 5vw, 3.4rem); margin: 6px 0 0; line-height: 1; }
-  .climb-readout { display: flex; gap: clamp(18px, 5vw, 56px); margin: 22px 0 8px; font-family: var(--mono); }
+  .climb-head h2 { font-variation-settings: 'wdth' 115; font-weight: 600; letter-spacing: -0.015em; font-size: clamp(1.9rem, 4.6vw, 3.2rem); margin: 8px 0 0; line-height: 1.02; }
+  .climb-readout { display: flex; gap: clamp(18px, 5vw, 56px); margin: 22px 0 8px; }
   .climb-readout div { display: flex; flex-direction: column; }
-  .climb-readout b { font-weight: 500; font-size: clamp(1.4rem, 3.4vw, 2.2rem); color: var(--bone); font-variant-numeric: tabular-nums; }
+  .climb-readout b { font-weight: 600; font-variation-settings: 'wdth' 112; font-size: clamp(1.4rem, 3.4vw, 2.2rem); color: var(--bone); font-variant-numeric: tabular-nums; }
   .climb-readout small { color: var(--muted); font-size: 0.7rem; }
   .climb-svg { width: 100%; height: 100%; min-height: 160px; display: block; }
   .climb-rider { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
-  .climb-rider span { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 4px rgba(255, 91, 46, 0.35), 0 0 18px var(--signal); }
-  :global(.climb-flag) { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; padding: 3px 7px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); pointer-events: none; white-space: nowrap; }
-  :global(.climb-flag.done) { border-color: var(--signal); color: var(--signal); }
+  .climb-rider span { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 4px var(--paint); }
+  :global(.climb-flag) { position: absolute; left: 0; top: 0; font-family: var(--sans); font-weight: 600; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 7px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); pointer-events: none; white-space: nowrap; }
+  :global(.climb-flag.done) { border-color: var(--paint); background: var(--paint); color: var(--paint-ink); }
   .climb-stages { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .climb-stages li { border-top: 1px solid var(--line); padding-top: 12px; opacity: 0.35; transition: opacity 0.4s, border-color 0.4s; }
-  .climb-stages li.on { opacity: 1; border-color: var(--signal); }
-  .climb-stages .cat { font-family: var(--mono); font-size: 0.7rem; color: var(--signal); letter-spacing: 0.1em; text-transform: uppercase; }
-  .climb-stages h3 { font-family: var(--serif); font-weight: 400; font-size: 1.35rem; margin: 4px 0 2px; line-height: 1.15; }
+  .climb-stages li { border-top: 2px solid var(--line); padding-top: 12px; opacity: 0.35; transition: opacity 0.4s, border-color 0.4s; }
+  .climb-stages li.on { opacity: 1; border-color: var(--paint); }
+  .climb-stages .cat { font-size: 0.7rem; font-weight: 600; color: var(--paint-text); letter-spacing: 0.14em; text-transform: uppercase; }
+  .climb-stages h3 { font-variation-settings: 'wdth' 110; font-weight: 600; letter-spacing: -0.01em; font-size: 1.15rem; margin: 4px 0 2px; line-height: 1.15; }
   .climb-stages .label { margin: 0 0 6px; }
   .climb-stages .body { margin: 0; font-size: 0.92rem; color: var(--bone); opacity: 0.8; }
   @media (max-width: 820px) {

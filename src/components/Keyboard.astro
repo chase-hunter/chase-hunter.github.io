@@ -15,12 +15,7 @@
       <button type="button" data-switch="clicky" aria-pressed="false">Clicky</button>
       <button type="button" data-switch="mute" aria-pressed="false">Mute</button>
     </div>
-    <div class="kb-group" role="group" aria-label="Keycap colorway">
-      <span class="label">Caps</span>
-      <button type="button" data-cw="signal" aria-pressed="true">Signal</button>
-      <button type="button" data-cw="midnight" aria-pressed="false">Midnight</button>
-      <button type="button" data-cw="lavender" aria-pressed="false">Lavender</button>
-    </div>
+    <p class="label kb-paint-note">Thumb keys follow your paint</p>
   </div>
 
   <nav class="sr-only" aria-label="Keyboard shortcuts">
@@ -64,14 +59,16 @@
   const codeFor = (ch: string) =>
     /[A-Z]/.test(ch) ? 'Key' + ch : ({ ';': 'Semicolon', ',': 'Comma', '.': 'Period', '/': 'Slash' } as Record<string, string>)[ch];
 
-  // ---------- Colorways ----------
-  const COLORWAYS = {
-    signal: { cap: '#ece7dd', legend: '#16181c', nav: '#ff5b2e', navLegend: '#16181c', plate: '#1a1d22' },
-    midnight: { cap: '#1c2027', legend: '#cfd6e2', nav: '#3fd0c9', navLegend: '#0a0b0d', plate: '#0d0f12' },
-    lavender: { cap: '#d9d3f2', legend: '#2c2550', nav: '#9d8cff', navLegend: '#ffffff', plate: '#221f33' },
-  } as const;
-  type CW = keyof typeof COLORWAYS;
-  let colorway: CW = 'signal';
+  // ---------- Colors: caps follow the theme, thumb keys follow the paint ----------
+  const CAPS = {
+    dark: { cap: '#25282D', legend: '#E6E6E3', plate: '#111316', shadow: 0.5 },
+    light: { cap: '#F8F8F6', legend: '#1B1D20', plate: '#C9CAC6', shadow: 0.2 },
+  };
+  const tokens = () => {
+    const css = getComputedStyle(document.documentElement);
+    const theme = (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark') as 'light' | 'dark';
+    return { theme, paint: css.getPropertyValue('--paint').trim(), ink: css.getPropertyValue('--paint-ink').trim() };
+  };
 
   // ---------- Scene ----------
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -93,7 +90,7 @@
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7 });
   sun.shadow.radius = 6;
   scene.add(sun);
-  const rim = new THREE.DirectionalLight('#ff5b2e', 0.6);
+  const rim = new THREE.DirectionalLight('#ffffff', 0.6);
   rim.position.set(6, 3, -6);
   scene.add(rim);
 
@@ -116,7 +113,7 @@
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     const size = text.length > 3 ? 54 : text.length > 1 ? 70 : 104;
-    g.font = `500 ${size}px "JetBrains Mono", ui-monospace, monospace`;
+    g.font = `600 ${size}px "Archivo Variable", "Helvetica Neue", Arial, sans-serif`;
     g.fillText(text, 128, 132);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
@@ -126,7 +123,7 @@
 
   const keys: Key[] = [];
   const plates: THREE.Mesh[] = [];
-  const plateMat = new THREE.MeshStandardMaterial({ color: COLORWAYS.signal.plate, roughness: 0.6, metalness: 0.2 });
+  const plateMat = new THREE.MeshStandardMaterial({ color: CAPS.dark.plate, roughness: 0.6, metalness: 0.2 });
 
   function makeKey(label: string, nav: boolean, href?: string) {
     const side = new THREE.MeshStandardMaterial({ roughness: 0.55 });
@@ -174,14 +171,16 @@
   // Right half rows are written index..pinky, so reverse them to pinky-first.
   placeHalf(RIGHT.map((r) => [...r].reverse()), NAV.right, true);
 
-  function applyColorway(name: CW) {
-    colorway = name;
-    const cw = COLORWAYS[name];
-    plateMat.color.set(cw.plate);
+  function applyLook() {
+    const t = tokens();
+    const caps = CAPS[t.theme];
+    plateMat.color.set(caps.plate);
+    (ground.material as THREE.ShadowMaterial).opacity = caps.shadow;
+    rim.color.set(t.paint);
     for (const k of keys) {
       const mats = k.mesh.material as THREE.MeshStandardMaterial[];
-      const bg = k.nav ? cw.nav : cw.cap;
-      const fg = k.nav ? cw.navLegend : cw.legend;
+      const bg = k.nav ? t.paint : caps.cap;
+      const fg = k.nav ? t.ink : caps.legend;
       mats[0].color.set(bg);
       mats[2].map?.dispose();
       mats[2].map = legendTexture(k.label, bg, fg);
@@ -189,6 +188,7 @@
       mats[2].needsUpdate = true;
     }
   }
+  document.addEventListener('lookchange', applyLook);
 
   // ---------- Sound (synthesized, no samples) ----------
   let audio: AudioContext | null = null;
@@ -306,12 +306,7 @@
       if (switchType !== 'mute') { ensureAudio(); playDown(); setTimeout(playUp, 90); }
     }),
   );
-  document.querySelectorAll<HTMLButtonElement>('[data-cw]').forEach((b) =>
-    b.addEventListener('click', () => {
-      applyColorway(b.dataset.cw as CW);
-      document.querySelectorAll('[data-cw]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    }),
-  );
+
 
   // ---------- Render loop ----------
   function resize() {
@@ -352,7 +347,7 @@
   }
 
   document.fonts.ready.then(() => {
-    applyColorway(colorway);
+    applyLook();
     resize();
     hint.textContent = 'Click a key or type on yours. Thumb keys navigate.';
     requestAnimationFrame(frame);
@@ -368,8 +363,9 @@
   .kb-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 36px; padding: 18px var(--gutter) 0; }
   .kb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .kb-group .label { margin-right: 4px; }
-  .kb-group button { background: none; border: 1px solid var(--line); color: var(--bone); font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 10px; cursor: pointer; }
+  .kb-group button { background: none; border: 1px solid var(--line); color: var(--fg); font-family: var(--sans); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 10px; cursor: pointer; }
   .kb-group button:hover { border-color: var(--muted); }
-  .kb-group button[aria-pressed='true'] { border-color: var(--signal); color: var(--signal); }
+  .kb-group button[aria-pressed='true'] { border-color: var(--fg); box-shadow: inset 0 -2px 0 var(--paint); }
+  .kb-paint-note { margin: 0; align-self: center; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

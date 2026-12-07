@@ -1,14 +1,22 @@
 ---
 import '../styles/global.css';
+import LookInit from '../components/LookInit.astro';
+import LookControls from '../components/LookControls.astro';
 import Terminal from '../components/Terminal.astro';
 import Gamepad from '../components/Gamepad.astro';
 import AccessSplash from '../components/AccessSplash.astro';
 interface Props { title?: string; description?: string; }
 const { title, description = 'Chase Hunter. IT professional, tinkerer, builder.' } = Astro.props;
 const full = title ? `${title} | Chase Hunter` : 'Chase Hunter';
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/projects/', label: 'Projects' },
+  { href: '/thoughts/', label: 'Thoughts' },
+  { href: '/about/', label: 'About' },
+];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,17 +27,17 @@ const full = title ? `${title} | Chase Hunter` : 'Chase Hunter';
     <link rel="icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <LookInit />
   </head>
   <body>
     <AccessSplash />
     <header class="site-header">
-      <a href="/" aria-label="Chase Hunter, home"><span class="brand-full">Chase Hunter</span><span class="brand-short">CH</span></a>
+      <a href="/" class="brand" aria-label="Chase Hunter, home"><span class="brand-full">Chase Hunter</span><span class="brand-short">CH</span></a>
       <nav>
-        <a href="/projects/">Projects</a>
-        <a href="/thoughts/">Thoughts</a>
-        <a href="/about/">About</a>
-        <a href="/cv.pdf">Resume</a>
+        {nav.map((n) => <a href={n.href} aria-current={path.startsWith(n.href) ? 'page' : undefined}>{n.label}</a>)}
+        <a href="/cv.pdf" class="nav-resume">Resume</a>
       </nav>
+      <LookControls />
     </header>
     <slot />
     <Terminal />

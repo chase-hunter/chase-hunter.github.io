@@ -1,0 +1,60 @@
+---
+// Runs in <head> before first paint: applies the saved theme and paint so there is no flash.
+// Exposes window.__look.set({ theme, paint }) and fires a "lookchange" event for canvas/WebGL parts.
+import { paints, DEFAULT_PAINT, DEFAULT_THEME } from '../data/paints';
+---
+<script is:inline define:vars={{ paints, DEFAULT_PAINT, DEFAULT_THEME }}>
+  (function () {
+    var BG = { dark: '#0B0C0E', light: '#F4F4F2' };
+    var FG = { dark: '#F2F2F0', light: '#0B0C0E' };
+
+    function rgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+    function hex(c) { return '#' + c.map(function (v) { return Math.round(v).toString(16).padStart(2, '0'); }).join(''); }
+    function lum(h) {
+      var c = rgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+    function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+    function mix(a, b, t) { var p = rgb(a), q = rgb(b); return hex(p.map(function (v, i) { return v + (q[i] - v) * t; })); }
+    // Nudge a paint toward the foreground until it reads against the background.
+    function readable(paint, theme, min) {
+      for (var t = 0; t <= 1; t += 0.05) {
+        var c = mix(paint, FG[theme], t);
+        if (contrast(c, BG[theme]) >= min) return c;
+      }
+      return FG[theme];
+    }
+
+    function apply(theme, paintId) {
+      var p = paints.find(function (x) { return x.id === paintId; }) || paints.find(function (x) { return x.id === DEFAULT_PAINT; });
+      theme = theme === 'light' ? 'light' : 'dark';
+      var root = document.documentElement, s = root.style;
+      root.dataset.theme = theme;
+      root.dataset.paint = p.id;
+      s.setProperty('--paint', p.hex);
+      s.setProperty('--paint-ink', contrast(p.hex, '#FFFFFF') >= contrast(p.hex, '#0B0C0E') ? '#FFFFFF' : '#0B0C0E');
+      s.setProperty('--paint-line', readable(p.hex, theme, 3));
+      s.setProperty('--paint-text', readable(p.hex, theme, 4.5));
+      s.setProperty('--paint-soft', mix(p.hex, BG[theme], 0.82));
+      window.__look.theme = theme;
+      window.__look.paint = p;
+      return p;
+    }
+
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem('look') || '{}'); } catch (e) {}
+
+    window.__look = {
+      paints: paints,
+      set: function (opts) {
+        var theme = (opts && opts.theme) || window.__look.theme;
+        var paint = (opts && opts.paint) || window.__look.paint.id;
+        var p = apply(theme, paint);
+        try { localStorage.setItem('look', JSON.stringify({ theme: window.__look.theme, paint: p.id })); } catch (e) {}
+        document.dispatchEvent(new CustomEvent('lookchange', { detail: { theme: window.__look.theme, paint: p } }));
+        return p;
+      },
+    };
+    apply(saved.theme || DEFAULT_THEME, saved.paint || DEFAULT_PAINT);
+  })();
+</script>
