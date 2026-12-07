@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Terminal from '../components/Terminal.astro';
 interface Props { title?: string; description?: string; }
 const { title, description = 'Chase Hunter. IT professional, tinkerer, builder.' } = Astro.props;
 const full = title ? `${title} | Chase Hunter` : 'Chase Hunter';
@@ -27,5 +28,6 @@ const full = title ? `${title} | Chase Hunter` : 'Chase Hunter';
       </nav>
     </header>
     <slot />
+    <Terminal />
   </body>
 </html>

@@ -1,0 +1,147 @@
+---
+import { getCollection } from 'astro:content';
+const entries = [...(await getCollection('projects')).map((e) => ({ kind: 'project', ...e.data })), ...(await getCollection('thoughts')).map((e) => ({ kind: 'thought', ...e.data }))]
+  .map((e) => ({ kind: e.kind, title: e.title, url: e.url, description: e.description, slug: e.url.split('/').filter(Boolean).pop() }));
+---
+<button type="button" id="ps-toggle" class="ps-toggle" aria-controls="ps" aria-expanded="false">PS&gt;_</button>
+
+<div id="ps" class="ps" role="dialog" aria-label="PowerShell navigation" hidden>
+  <div class="ps-bar"><span>Windows PowerShell</span><button type="button" id="ps-close" aria-label="Close terminal">esc</button></div>
+  <div id="ps-out" class="ps-out" aria-live="polite"></div>
+  <form id="ps-form" class="ps-row" autocomplete="off">
+    <label for="ps-in" id="ps-prompt">PS C:\Chase&gt;</label>
+    <input id="ps-in" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" />
+  </form>
+</div>
+
+<script define:vars={{ entries }}>
+  const $ = (id) => document.getElementById(id);
+  const box = $('ps'), out = $('ps-out'), input = $('ps-in'), toggle = $('ps-toggle');
+  const history = []; let hi = 0; let booted = false;
+
+  const commands = {
+    'Get-Help': 'List available commands',
+    'Get-Command': 'Alias of Get-Help',
+    'Get-Projects': 'List projects',
+    'Get-Thoughts': 'List thoughts and interests',
+    'Open-Item': 'Open a project or post by name, e.g. Open-Item dance',
+    'Set-Location': 'Go to a section: home, projects, thoughts',
+    'Get-Resume': 'Open the resume PDF',
+    'Get-Contact': 'Show contact links',
+    'Connect-MgGraph': 'Authenticate to the site',
+    'Clear-Host': 'Clear the screen',
+    'Exit': 'Close the terminal',
+  };
+  const names = Object.keys(commands);
+
+  function print(text, cls = '') {
+    const d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = text;
+    out.appendChild(d); out.scrollTop = out.scrollHeight;
+    return d;
+  }
+  function printLink(text, href, after = '') {
+    const d = document.createElement('div');
+    const a = document.createElement('a'); a.href = href; a.textContent = text.trimEnd();
+    d.appendChild(a); d.appendChild(document.createTextNode(text.slice(text.trimEnd().length) + after));
+    out.appendChild(d); out.scrollTop = out.scrollHeight;
+  }
+  function list(kind) {
+    entries.filter((e) => e.kind === kind).forEach((e) => printLink(e.slug.padEnd(28), e.url, e.description));
+  }
+  const go = (url) => { print('Navigating...', 'dim'); setTimeout(() => { location.href = url; }, 250); };
+
+  function run(raw) {
+    const line = raw.trim();
+    print('PS C:\\Chase> ' + line, 'cmd');
+    if (!line) return;
+    const [cmdRaw, ...rest] = line.split(/\s+/);
+    const cmd = names.find((n) => n.toLowerCase() === cmdRaw.toLowerCase());
+    const arg = rest.join(' ').toLowerCase();
+    switch (cmd) {
+      case 'Get-Help': case 'Get-Command':
+        names.forEach((n) => print(n.padEnd(18) + commands[n])); break;
+      case 'Get-Projects': list('project'); break;
+      case 'Get-Thoughts': list('thought'); break;
+      case 'Open-Item': {
+        if (!arg) { print('Open-Item : Missing argument. Try: Open-Item dance', 'err'); break; }
+        const hit = entries.find((e) => e.slug === arg) || entries.find((e) => e.slug.includes(arg));
+        hit ? go(hit.url) : print(`Open-Item : Cannot find '${arg}'. Run Get-Projects or Get-Thoughts.`, 'err'); break;
+      }
+      case 'Set-Location': {
+        const map = { home: '/', '~': '/', projects: '/projects/', thoughts: '/thoughts/' };
+        map[arg] ? go(map[arg]) : print(`Set-Location : Cannot find path '${arg}'. Try home, projects, or thoughts.`, 'err'); break;
+      }
+      case 'Get-Resume': go('/cv.pdf'); break;
+      case 'Get-Contact':
+        printLink('Email    ', 'mailto:chasemhunter@gmail.com', 'chasemhunter@gmail.com');
+        printLink('GitHub   ', 'https://github.com/chase-hunter', 'github.com/chase-hunter');
+        printLink('LinkedIn ', 'https://www.linkedin.com/in/chase-hunter-b47572235/', 'linkedin.com/in/chase-hunter-b47572235'); break;
+      case 'Connect-MgGraph':
+        print('Evaluating Conditional Access policies...', 'dim');
+        setTimeout(() => print('Device: compliant.  Location: trusted.  MFA: satisfied.', 'dim'), 500);
+        setTimeout(() => print('Welcome. Access granted to chasemhunter.com.', 'ok'), 1000); break;
+      case 'Clear-Host': out.textContent = ''; break;
+      case 'Exit': close(); break;
+      default:
+        print(`${cmdRaw} : The term '${cmdRaw}' is not recognized as the name of a cmdlet, function, script file, or operable program.`, 'err');
+        print("Type Get-Help for a list of commands.", 'dim');
+    }
+  }
+
+  function open() {
+    box.hidden = false; toggle.setAttribute('aria-expanded', 'true');
+    if (!booted) { booted = true; print('Windows PowerShell'); print('Type Get-Help to see what you can do. Tab completes.', 'dim'); print(''); }
+    input.focus();
+  }
+  function close() { box.hidden = true; toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); }
+
+  toggle.addEventListener('click', () => (box.hidden ? open() : close()));
+  $('ps-close').addEventListener('click', close);
+  $('ps-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = input.value; input.value = '';
+    if (v.trim()) { history.push(v); hi = history.length; }
+    run(v);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp') { e.preventDefault(); if (hi > 0) input.value = history[--hi]; }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); input.value = hi < history.length - 1 ? history[++hi] : ((hi = history.length), ''); }
+    else if (e.key === 'Tab') {
+      e.preventDefault();
+      const [first, ...rest] = input.value.split(/\s+/);
+      if (rest.length === 0) {
+        const m = names.filter((n) => n.toLowerCase().startsWith(first.toLowerCase()));
+        if (m.length === 1) input.value = m[0] + ' ';
+        else if (m.length > 1) print(m.join('   '), 'dim');
+      } else if (first.toLowerCase() === 'open-item') {
+        const m = entries.filter((x) => x.slug.startsWith(rest.join(' ').toLowerCase()));
+        if (m.length === 1) input.value = 'Open-Item ' + m[0].slug;
+      }
+    }
+  });
+  addEventListener('keydown', (e) => {
+    const typing = /input|textarea/i.test(document.activeElement?.tagName || '');
+    if (e.key === 'Escape' && !box.hidden) close();
+    else if ((e.key === '`' || e.key === '~') && !typing) { e.preventDefault(); box.hidden ? open() : close(); }
+  });
+</script>
+
+<style is:global>
+  .ps-toggle { position: fixed; right: var(--gutter); bottom: 18px; z-index: 40; background: var(--ink-2); color: var(--bone); border: 1px solid var(--line); padding: 8px 12px; font-family: var(--mono); font-size: 0.8rem; cursor: pointer; }
+  .ps-toggle:hover { border-color: var(--signal); color: var(--signal); }
+  .ps { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 50; width: min(760px, calc(100vw - 2 * var(--gutter))); height: min(420px, 60svh); display: flex; flex-direction: column; background: #012456; border: 1px solid #3b5b8f; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6); font-family: var(--mono); font-size: 0.85rem; color: #eeedf0; }
+  .ps[hidden] { display: none; }
+  .ps-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #0b1730; color: #9fb4d6; font-size: 0.75rem; }
+  .ps-bar button { background: none; border: 1px solid #3b5b8f; color: #9fb4d6; font-family: inherit; cursor: pointer; padding: 1px 8px; }
+  .ps-out { flex: 1; overflow-y: auto; padding: 12px; white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+  .ps-out a { color: #ffff80; }
+  .ps-out .cmd { color: #eeedf0; }
+  .ps-out .dim { color: #9fb4d6; }
+  .ps-out .err { color: #ff8080; }
+  .ps-out .ok { color: #80ff9d; }
+  .ps-row { display: flex; gap: 8px; padding: 8px 12px 12px; align-items: center; }
+  .ps-row label { color: #eeedf0; white-space: nowrap; }
+  .ps-row input { flex: 1; background: none; border: 0; outline: none; color: #ffff80; font: inherit; caret-color: #eeedf0; min-width: 0; }
+</style>

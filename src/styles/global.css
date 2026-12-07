@@ -48,8 +48,8 @@ a:hover { color: var(--signal); }
   padding: 18px var(--gutter);
   mix-blend-mode: difference;
 }
-.site-header a { color: var(--bone); text-decoration: none; font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; }
-.site-header nav { display: flex; gap: 28px; }
+.site-header a { white-space: nowrap; color: var(--bone); text-decoration: none; font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.site-header nav { display: flex; gap: clamp(14px, 3vw, 28px); }
 .site-header a:hover { color: var(--signal); }
 
 .page { padding: 120px var(--gutter) 96px; max-width: calc(var(--measure) + 2 * var(--gutter)); margin: 0 auto; }
