@@ -1,0 +1,186 @@
+---
+// Career as a stage profile: each promotion is a categorized climb.
+// Edit `stages` to change the copy; `x` is the position along the route (0 to 1).
+const stages = [
+  { x: 0.03, cat: 'Start', title: 'University of North Georgia', meta: 'May 2023', body: 'BBA in Information Systems. Rolled out of the start town with a degree and a lot of curiosity.' },
+  { x: 0.3, cat: 'Cat 4', title: 'IT Specialist, Level I', meta: 'August 2023', body: 'Joined an Atlanta-area MSP. Tickets, endpoints, and learning how a dozen different client environments actually fit together.' },
+  { x: 0.58, cat: 'Cat 2', title: 'IT Specialist, Level II', meta: 'Promoted', body: 'More ownership: firewalls, Microsoft 365 tenants, and the problems that bounce off the first line of support.' },
+  { x: 0.92, cat: 'HC', title: 'Senior IT Specialist', meta: 'Current', body: 'Networks and identity for law firms and engineering firms, across FortiGate, Aruba, Meraki, SonicWall, and Unifi.' },
+];
+const DIST_KM = 60;
+---
+<section class="climb" id="climb" aria-label="Career timeline as a cycling stage profile">
+  <div class="climb-sticky">
+    <div class="climb-head">
+      <p class="label">Stage profile</p>
+      <h2>The climb so far</h2>
+    </div>
+
+    <div class="climb-readout" aria-hidden="true">
+      <div><span class="label">Distance</span><b id="cr-km">0.0</b><small>km</small></div>
+      <div><span class="label">Elevation</span><b id="cr-el">120</b><small>m</small></div>
+      <div><span class="label">Gradient</span><b id="cr-gr">0.0</b><small>%</small></div>
+    </div>
+
+    <svg class="climb-svg" id="climb-svg" viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="cl-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ff5b2e" stop-opacity="0.35" />
+          <stop offset="1" stop-color="#ff5b2e" stop-opacity="0" />
+        </linearGradient>
+        <clipPath id="cl-clip"><rect id="cl-clip-rect" x="0" y="0" width="0" height="340" /></clipPath>
+      </defs>
+      <g id="cl-grid"></g>
+      <path id="cl-area-base" fill="#14171b" />
+      <path id="cl-line-base" fill="none" stroke="#2a2e36" stroke-width="2" vector-effect="non-scaling-stroke" />
+      <g clip-path="url(#cl-clip)">
+        <path id="cl-area" fill="url(#cl-fill)" />
+        <path id="cl-line" fill="none" stroke="#ff5b2e" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+      </g>
+      <g id="cl-flags"></g>
+    </svg>
+    <div class="climb-rider" id="climb-rider" aria-hidden="true"><span></span></div>
+
+    <ol class="climb-stages">
+      {stages.map((s, i) => (
+        <li data-x={s.x} class={i === 0 ? 'on' : ''}>
+          <span class="cat">{s.cat}</span>
+          <h3>{s.title}</h3>
+          <p class="label">{s.meta}</p>
+          <p class="body">{s.body}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script define:vars={{ stages, DIST_KM }}>
+  window.__climb = { stages, DIST_KM };
+</script>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  gsap.registerPlugin(ScrollTrigger);
+
+  const { stages, DIST_KM } = (window as any).__climb as { stages: { x: number; cat: string }[]; DIST_KM: number };
+  const W = 1000, H = 340, TOP = 40, BOT = 320;
+
+  // Elevation model: smooth ramps up and down, plus a little road texture.
+  const ramp = (x: number, a: number, b: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const SEG = [
+    [0.1, 0.3, 190], [0.3, 0.36, -90],
+    [0.4, 0.58, 330], [0.58, 0.64, -70],
+    [0.66, 0.92, 610],
+  ];
+  const elev = (x: number) => 120 + SEG.reduce((e, [a, b, h]) => e + h * ramp(x, a, b), 0) + Math.sin(x * 90) * 4 + Math.sin(x * 37) * 6;
+  const MAX = 1250;
+  const yOf = (e: number) => BOT - (e / MAX) * (BOT - TOP);
+
+  const N = 400;
+  const pts = Array.from({ length: N + 1 }, (_, i) => {
+    const x = i / N;
+    return [x * W, yOf(elev(x))];
+  });
+  const line = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
+  const area = line + ` L${W} ${H} L0 ${H} Z`;
+  for (const id of ['cl-line-base', 'cl-line']) document.getElementById(id)!.setAttribute('d', line);
+  for (const id of ['cl-area-base', 'cl-area']) document.getElementById(id)!.setAttribute('d', area);
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const grid = document.getElementById('cl-grid')!;
+  for (let km = 0; km <= DIST_KM; km += 10) {
+    const l = document.createElementNS(NS, 'line');
+    const x = (km / DIST_KM) * W;
+    Object.entries({ x1: x, x2: x, y1: TOP - 20, y2: H, stroke: '#1b1e23', 'vector-effect': 'non-scaling-stroke' }).forEach(([k, v]) => l.setAttribute(k, String(v)));
+    grid.appendChild(l);
+  }
+  const flags = document.getElementById('cl-flags')!;
+  stages.slice(1).forEach((s) => {
+    const x = s.x * W, y = yOf(elev(s.x));
+    const pole = document.createElementNS(NS, 'line');
+    Object.entries({ x1: x, x2: x, y1: y - 6, y2: y - 30, stroke: '#ece7dd', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }).forEach(([k, v]) => pole.setAttribute(k, String(v)));
+    flags.appendChild(pole);
+  });
+
+  const svg = document.getElementById('climb-svg')!;
+  const rider = document.getElementById('climb-rider')!;
+  const clipRect = document.getElementById('cl-clip-rect')!;
+  const km = document.getElementById('cr-km')!, el = document.getElementById('cr-el')!, gr = document.getElementById('cr-gr')!;
+  const items = [...document.querySelectorAll<HTMLLIElement>('.climb-stages li')];
+
+  // Flag labels are HTML so they don't stretch with the SVG.
+  const sticky = document.querySelector<HTMLElement>('.climb-sticky')!;
+  const labels = stages.slice(1).map((s) => {
+    const d = document.createElement('span');
+    d.className = 'climb-flag';
+    d.textContent = s.cat;
+    sticky.appendChild(d);
+    return { d, s };
+  });
+
+  function place(p: number) {
+    const x = Math.min(0.999, Math.max(0.001, p));
+    const e = elev(x);
+    const dx = 0.002;
+    const grade = ((elev(x + dx) - elev(x - dx)) / (2 * dx * DIST_KM * 1000)) * 100;
+    clipRect.setAttribute('width', String(x * W));
+    km.textContent = (x * DIST_KM).toFixed(1);
+    el.textContent = Math.round(e).toLocaleString('en-US');
+    gr.textContent = grade.toFixed(1);
+
+    const r = svg.getBoundingClientRect(), sr = sticky.getBoundingClientRect();
+    const toPx = (ux: number, uy: number) => [r.left - sr.left + (ux / W) * r.width, r.top - sr.top + (uy / H) * r.height];
+    const [px, py] = toPx(x * W, yOf(e));
+    rider.style.transform = `translate(${px}px, ${py}px)`;
+    labels.forEach(({ d, s }) => {
+      const [lx, ly] = toPx(s.x * W, yOf(elev(s.x)) - 30);
+      d.style.transform = `translate(${lx}px, ${ly}px) translate(-50%, -100%)`;
+      d.classList.toggle('done', x >= s.x);
+    });
+    let active = 0;
+    items.forEach((li, i) => { if (x >= Number(li.dataset.x) - 0.02) active = i; });
+    items.forEach((li, i) => li.classList.toggle('on', i === active));
+  }
+
+  const state = { p: 0 };
+  ScrollTrigger.create({
+    trigger: '#climb',
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: matchMedia('(prefers-reduced-motion: reduce)').matches ? true : 0.6,
+    onUpdate: (self) => gsap.to(state, { p: self.progress, duration: 0.25, overwrite: true, onUpdate: () => place(state.p) }),
+  });
+  addEventListener('resize', () => place(state.p));
+  place(0);
+</script>
+
+<style>
+  .climb { position: relative; height: 420vh; margin: 0 calc(-1 * var(--gutter)); }
+  .climb-sticky { position: sticky; top: 0; height: 100svh; display: grid; grid-template-rows: auto auto 1fr auto; padding: 84px var(--gutter) 28px; overflow: hidden; }
+  .climb-head h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(2rem, 5vw, 3.4rem); margin: 6px 0 0; line-height: 1; }
+  .climb-readout { display: flex; gap: clamp(18px, 5vw, 56px); margin: 22px 0 8px; font-family: var(--mono); }
+  .climb-readout div { display: flex; flex-direction: column; }
+  .climb-readout b { font-weight: 500; font-size: clamp(1.4rem, 3.4vw, 2.2rem); color: var(--bone); font-variant-numeric: tabular-nums; }
+  .climb-readout small { color: var(--muted); font-size: 0.7rem; }
+  .climb-svg { width: 100%; height: 100%; min-height: 160px; display: block; }
+  .climb-rider { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+  .climb-rider span { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 4px rgba(255, 91, 46, 0.35), 0 0 18px var(--signal); }
+  :global(.climb-flag) { position: absolute; left: 0; top: 0; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; padding: 3px 7px; border: 1px solid var(--line); background: var(--ink); color: var(--muted); pointer-events: none; white-space: nowrap; }
+  :global(.climb-flag.done) { border-color: var(--signal); color: var(--signal); }
+  .climb-stages { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .climb-stages li { border-top: 1px solid var(--line); padding-top: 12px; opacity: 0.35; transition: opacity 0.4s, border-color 0.4s; }
+  .climb-stages li.on { opacity: 1; border-color: var(--signal); }
+  .climb-stages .cat { font-family: var(--mono); font-size: 0.7rem; color: var(--signal); letter-spacing: 0.1em; text-transform: uppercase; }
+  .climb-stages h3 { font-family: var(--serif); font-weight: 400; font-size: 1.35rem; margin: 4px 0 2px; line-height: 1.15; }
+  .climb-stages .label { margin: 0 0 6px; }
+  .climb-stages .body { margin: 0; font-size: 0.92rem; color: var(--bone); opacity: 0.8; }
+  @media (max-width: 820px) {
+    .climb-stages { grid-template-columns: 1fr; }
+    .climb-stages li { display: none; }
+    .climb-stages li.on { display: block; }
+  }
+</style>

@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+import CareerClimb from '../components/CareerClimb.astro';
+---
+<Base title="About" description="About Chase Hunter, IT professional in the Atlanta area.">
+  <main class="page page-wide">
+    <p class="label">About</p>
+    <h1>IT professional by trade,<br /><em>naturally hands-on.</em></h1>
+    <p class="lede">I'm motivated by problem-solving and by interests that encourage exploration, learning, and improvement. Most days that means networks and identity for clients around Atlanta. The rest of the time it's keyboards, a homelab, and long rides. Scroll to ride the route.</p>
+    <CareerClimb />
+    <section class="after">
+      <p class="label">Off the clock</p>
+      <ul>
+        <li><a href="/dance/">dance!</a>, a 36-key wireless split keyboard running ZMK</li>
+        <li><a href="/thoughts/homelab/">A Hyper-V homelab</a> with Pi-hole and Cloudflare Zero Trust</li>
+        <li>Road cycling, which is where the stage profile above comes from</li>
+      </ul>
+      <p><a href="/cv.pdf">Resume</a> · <a href="mailto:chasemhunter@gmail.com">Email</a> · <a href="https://www.linkedin.com/in/chase-hunter-b47572235/">LinkedIn</a></p>
+    </section>
+  </main>
+</Base>
+
+<style>
+  h1 em { color: var(--signal); }
+  .after { max-width: var(--measure); padding-top: 48px; }
+</style>

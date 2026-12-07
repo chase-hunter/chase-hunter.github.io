@@ -1,0 +1,375 @@
+---
+// 3D model of dance!, Chase's 36-key split ZMK keyboard, used as navigation.
+---
+<section class="kb" aria-label="Interactive 3D keyboard">
+  <div class="kb-stage" id="kb-stage">
+    <canvas id="kb-canvas" aria-hidden="true"></canvas>
+    <p class="kb-hint label" id="kb-hint">Loading keyboard...</p>
+  </div>
+
+  <div class="kb-controls">
+    <div class="kb-group" role="group" aria-label="Switch sound">
+      <span class="label">Switch</span>
+      <button type="button" data-switch="linear" aria-pressed="false">Linear</button>
+      <button type="button" data-switch="tactile" aria-pressed="true">Tactile</button>
+      <button type="button" data-switch="clicky" aria-pressed="false">Clicky</button>
+      <button type="button" data-switch="mute" aria-pressed="false">Mute</button>
+    </div>
+    <div class="kb-group" role="group" aria-label="Keycap colorway">
+      <span class="label">Caps</span>
+      <button type="button" data-cw="signal" aria-pressed="true">Signal</button>
+      <button type="button" data-cw="midnight" aria-pressed="false">Midnight</button>
+      <button type="button" data-cw="lavender" aria-pressed="false">Lavender</button>
+    </div>
+  </div>
+
+  <nav class="sr-only" aria-label="Keyboard shortcuts">
+    <a href="/">Home</a> <a href="/projects/">Projects</a> <a href="/thoughts/">Thoughts</a>
+    <a href="/about/">About</a> <a href="/cv.pdf">Resume</a> <a href="https://github.com/chase-hunter">GitHub</a>
+  </nav>
+</section>
+
+<script>
+  import * as THREE from 'three';
+  import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+  type Key = { mesh: THREE.Mesh; code?: string; href?: string; nav: boolean; depth: number; target: number; label: string };
+
+  const stage = document.getElementById('kb-stage')!;
+  const canvas = document.getElementById('kb-canvas') as HTMLCanvasElement;
+  const hint = document.getElementById('kb-hint')!;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Layout: 3x5 per half, column stagger, 3 thumb keys ----------
+  const LEFT = [['Q', 'W', 'E', 'R', 'T'], ['A', 'S', 'D', 'F', 'G'], ['Z', 'X', 'C', 'V', 'B']];
+  const RIGHT = [['Y', 'U', 'I', 'O', 'P'], ['H', 'J', 'K', 'L', ';'], ['N', 'M', ',', '.', '/']];
+  const STAGGER = [0.42, 0.12, 0, 0.14, 0.24]; // pinky..index, in key units
+  const NAV = {
+    left: [
+      { label: 'HOME', href: '/' },
+      { label: 'PROJ', href: '/projects/#list' },
+      { label: 'THNK', href: '/thoughts/' },
+    ],
+    right: [
+      { label: 'ABOUT', href: '/about/' },
+      { label: 'CV', href: '/cv.pdf' },
+      { label: 'GH', href: 'https://github.com/chase-hunter' },
+    ],
+  };
+  const THUMB_POS = [
+    { x: 2.55, z: 3.3, r: 0 },
+    { x: 3.62, z: 3.42, r: -0.14 },
+    { x: 4.66, z: 3.7, r: -0.3 },
+  ];
+  const codeFor = (ch: string) =>
+    /[A-Z]/.test(ch) ? 'Key' + ch : ({ ';': 'Semicolon', ',': 'Comma', '.': 'Period', '/': 'Slash' } as Record<string, string>)[ch];
+
+  // ---------- Colorways ----------
+  const COLORWAYS = {
+    signal: { cap: '#ece7dd', legend: '#16181c', nav: '#ff5b2e', navLegend: '#16181c', plate: '#1a1d22' },
+    midnight: { cap: '#1c2027', legend: '#cfd6e2', nav: '#3fd0c9', navLegend: '#0a0b0d', plate: '#0d0f12' },
+    lavender: { cap: '#d9d3f2', legend: '#2c2550', nav: '#9d8cff', navLegend: '#ffffff', plate: '#221f33' },
+  } as const;
+  type CW = keyof typeof COLORWAYS;
+  let colorway: CW = 'signal';
+
+  // ---------- Scene ----------
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  const rig = new THREE.Group();
+  scene.add(rig);
+
+  scene.add(new THREE.HemisphereLight('#ffffff', '#30343c', 1.1));
+  const sun = new THREE.DirectionalLight('#ffffff', 2.2);
+  sun.position.set(-4, 10, 6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7 });
+  sun.shadow.radius = 6;
+  scene.add(sun);
+  const rim = new THREE.DirectionalLight('#ff5b2e', 0.6);
+  rim.position.set(6, 3, -6);
+  scene.add(rim);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.45 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const capGeo = new RoundedBoxGeometry(0.9, 0.3, 0.84, 3, 0.07);
+  const plateGeo = new RoundedBoxGeometry(1.06, 0.12, 1.02, 2, 0.04);
+
+  function legendTexture(text: string, bg: string, fg: string) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d')!;
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = fg;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const size = text.length > 3 ? 54 : text.length > 1 ? 70 : 104;
+    g.font = `500 ${size}px "JetBrains Mono", ui-monospace, monospace`;
+    g.fillText(text, 128, 132);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }
+
+  const keys: Key[] = [];
+  const plates: THREE.Mesh[] = [];
+  const plateMat = new THREE.MeshStandardMaterial({ color: COLORWAYS.signal.plate, roughness: 0.6, metalness: 0.2 });
+
+  function makeKey(label: string, nav: boolean, href?: string) {
+    const side = new THREE.MeshStandardMaterial({ roughness: 0.55 });
+    const top = new THREE.MeshStandardMaterial({ roughness: 0.5 });
+    // BoxGeometry face order: +x, -x, +y (top), -y, +z, -z
+    const mesh = new THREE.Mesh(capGeo, [side, side, top, side, side, side]);
+    mesh.castShadow = true;
+    const key: Key = { mesh, href, nav, depth: 0, target: 0, label, code: nav ? undefined : codeFor(label) };
+    mesh.userData.key = key;
+    keys.push(key);
+    return key;
+  }
+
+  function placeHalf(rows: string[][], thumbs: { label: string; href: string }[], mirror: boolean) {
+    const half = new THREE.Group();
+    const s = mirror ? -1 : 1;
+    const add = (key: Key, x: number, z: number, r = 0) => {
+      const g = new THREE.Group();
+      g.position.set(s * x, 0, z);
+      g.rotation.y = s * r;
+      const plate = new THREE.Mesh(plateGeo, plateMat);
+      plate.position.y = -0.12;
+      plate.receiveShadow = true;
+      plate.castShadow = true;
+      plates.push(plate);
+      key.mesh.position.y = 0.12;
+      g.add(plate, key.mesh);
+      half.add(g);
+    };
+    rows.forEach((row, ri) => {
+      // Column 0 is always the pinky; the right half is passed in pinky-first.
+      row.forEach((ch, col) => add(makeKey(ch, false), col, ri + STAGGER[col]));
+    });
+    thumbs.forEach((t, i) => {
+      const p = THUMB_POS[i];
+      add(makeKey(t.label, true, t.href), p.x, p.z, p.r);
+    });
+    // Center each half on its own origin, then splay.
+    half.position.set(s * -5.35, 0, -1.9);
+    half.rotation.y = s * -0.1;
+    rig.add(half);
+  }
+
+  placeHalf(LEFT, NAV.left, false);
+  // Right half rows are written index..pinky, so reverse them to pinky-first.
+  placeHalf(RIGHT.map((r) => [...r].reverse()), NAV.right, true);
+
+  function applyColorway(name: CW) {
+    colorway = name;
+    const cw = COLORWAYS[name];
+    plateMat.color.set(cw.plate);
+    for (const k of keys) {
+      const mats = k.mesh.material as THREE.MeshStandardMaterial[];
+      const bg = k.nav ? cw.nav : cw.cap;
+      const fg = k.nav ? cw.navLegend : cw.legend;
+      mats[0].color.set(bg);
+      mats[2].map?.dispose();
+      mats[2].map = legendTexture(k.label, bg, fg);
+      mats[2].color.set('#ffffff');
+      mats[2].needsUpdate = true;
+    }
+  }
+
+  // ---------- Sound (synthesized, no samples) ----------
+  let audio: AudioContext | null = null;
+  let switchType = 'tactile';
+  let noiseBuf: AudioBuffer | null = null;
+  function ensureAudio() {
+    if (switchType === 'mute') return null;
+    if (!audio) {
+      audio = new AudioContext();
+      noiseBuf = audio.createBuffer(1, audio.sampleRate * 0.2, audio.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+  function burst(ctx: AudioContext, when: number, type: BiquadFilterType, freq: number, q: number, gain: number, dur: number) {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, when);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    src.connect(f).connect(g).connect(ctx.destination);
+    src.start(when); src.stop(when + dur + 0.02);
+  }
+  function thump(ctx: AudioContext, when: number, freq: number, gain: number) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.setValueAtTime(freq, when);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.5, when + 0.06);
+    g.gain.setValueAtTime(gain, when);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.08);
+    o.connect(g).connect(ctx.destination);
+    o.start(when); o.stop(when + 0.1);
+  }
+  function playDown() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime;
+    const v = 0.9 + Math.random() * 0.2;
+    if (switchType === 'linear') { burst(ctx, t, 'lowpass', 1600 * v, 0.8, 0.35, 0.05); thump(ctx, t, 110 * v, 0.35); }
+    if (switchType === 'tactile') { burst(ctx, t, 'bandpass', 2400 * v, 1.2, 0.5, 0.04); thump(ctx, t, 170 * v, 0.3); }
+    if (switchType === 'clicky') { burst(ctx, t, 'highpass', 4200 * v, 2, 0.6, 0.018); burst(ctx, t + 0.012, 'bandpass', 3000, 3, 0.35, 0.03); thump(ctx, t, 150, 0.2); }
+  }
+  function playUp() {
+    const ctx = ensureAudio(); if (!ctx) return;
+    const t = ctx.currentTime;
+    if (switchType === 'clicky') burst(ctx, t, 'highpass', 5000, 2, 0.3, 0.015);
+    else burst(ctx, t, 'bandpass', 1800, 1, 0.12, 0.03);
+  }
+
+  // ---------- Interaction ----------
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let pointerKey: Key | null = null;
+  let tiltX = 0, tiltY = 0, aimX = 0, aimY = 0;
+
+  function pick(e: PointerEvent) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(keys.map((k) => k.mesh))[0];
+    return hit ? (hit.object.userData.key as Key) : null;
+  }
+  const press = (k: Key) => { k.target = -0.1; playDown(); };
+  const release = (k: Key) => { k.target = 0; playUp(); };
+
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    aimX = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    aimY = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    canvas.style.cursor = pick(e) ? 'pointer' : 'default';
+  });
+  canvas.addEventListener('pointerleave', () => { aimX = aimY = 0; });
+  canvas.addEventListener('pointerdown', (e) => {
+    const k = pick(e);
+    if (!k) return;
+    pointerKey = k;
+    press(k);
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!pointerKey) return;
+    const k = pointerKey;
+    pointerKey = null;
+    release(k);
+    if (k.href && pick(e) === k) {
+      setTimeout(() => {
+        if (k.href!.startsWith('http')) window.open(k.href, '_blank', 'noopener');
+        else if (k.href!.includes('#') && location.pathname === k.href!.split('#')[0]) {
+          document.getElementById(k.href!.split('#')[1])?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+        } else location.href = k.href!;
+      }, 140);
+    }
+  });
+
+  // Physical keyboard mirrors onto the model (ignored while typing in the terminal).
+  const byCode = new Map(keys.filter((k) => k.code).map((k) => [k.code!, k]));
+  const typing = () => /input|textarea/i.test(document.activeElement?.tagName || '');
+  addEventListener('keydown', (e) => {
+    if (e.repeat || typing()) return;
+    const k = byCode.get(e.code);
+    if (k && k.target === 0) press(k);
+  });
+  addEventListener('keyup', (e) => {
+    const k = byCode.get(e.code);
+    if (k && k.target !== 0) release(k);
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-switch]').forEach((b) =>
+    b.addEventListener('click', () => {
+      switchType = b.dataset.switch!;
+      document.querySelectorAll('[data-switch]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (switchType !== 'mute') { ensureAudio(); playDown(); setTimeout(playUp, 90); }
+    }),
+  );
+  document.querySelectorAll<HTMLButtonElement>('[data-cw]').forEach((b) =>
+    b.addEventListener('click', () => {
+      applyColorway(b.dataset.cw as CW);
+      document.querySelectorAll('[data-cw]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }),
+  );
+
+  // ---------- Render loop ----------
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // Fit roughly 13.5 units of board width at any aspect.
+    const fitW = 13.6, fitH = 6.6;
+    const vFov = (camera.fov * Math.PI) / 180;
+    const distH = fitH / 2 / Math.tan(vFov / 2);
+    const distW = fitW / 2 / (Math.tan(vFov / 2) * camera.aspect);
+    const dist = Math.max(distH, distW);
+    camera.position.set(0, dist * 0.82, dist * 0.6);
+    camera.lookAt(0, 0, 0.3);
+    camera.updateProjectionMatrix();
+  }
+
+  let visible = true;
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(stage);
+  let lastT = performance.now();
+  function frame(now: number) {
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+    if (visible) {
+      for (const k of keys) {
+        k.depth += (k.target - k.depth) * Math.min(1, dt * 28);
+        k.mesh.position.y = 0.12 + k.depth;
+      }
+      if (!reduce) {
+        tiltX += (aimY * 0.06 - tiltX) * Math.min(1, dt * 4);
+        tiltY += (aimX * 0.1 - tiltY) * Math.min(1, dt * 4);
+        rig.rotation.x = tiltX;
+        rig.rotation.y = tiltY + Math.sin(now / 4000) * 0.015;
+      }
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  document.fonts.ready.then(() => {
+    applyColorway(colorway);
+    resize();
+    hint.textContent = 'Click a key or type on yours. Thumb keys navigate.';
+    requestAnimationFrame(frame);
+  });
+  addEventListener('resize', resize);
+</script>
+
+<style>
+  .kb { margin: 0 calc(-1 * var(--gutter)); }
+  .kb-stage { position: relative; height: clamp(240px, 50vw, 560px); }
+  .kb-stage canvas { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+  .kb-hint { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; margin: 0; pointer-events: none; }
+  .kb-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 36px; padding: 18px var(--gutter) 0; }
+  .kb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .kb-group .label { margin-right: 4px; }
+  .kb-group button { background: none; border: 1px solid var(--line); color: var(--bone); font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 10px; cursor: pointer; }
+  .kb-group button:hover { border-color: var(--muted); }
+  .kb-group button[aria-pressed='true'] { border-color: var(--signal); color: var(--signal); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
