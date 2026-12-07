@@ -1,13 +1,24 @@
-# pascalmichaillat.org - Source Code and Content
+# chasemhunter.com
 
-This repository contains the source code and content for website at https://pascalmichaillat.org. 
+Personal site built with [Astro](https://astro.build), deployed to GitHub Pages by `.github/workflows/deploy.yml` on push to `main`.
 
-## Source code
+The previous Hugo site is preserved on the `hugo-legacy` branch.
 
-+ The website is generated with [Hugo](https://github.com/gohugoio/hugo). 
-+ The source code is adapted from [hugo-website](https://github.com/pmichaillat/hugo-website), a minimalist template for academic websites.
+## Develop
 
-## License
+```
+npm install
+npm run dev      # http://localhost:4321
+npm run build    # outputs to dist/
+```
 
-+ The source code is licensed under the [MIT License](LICENSE.md).
-+ The content is licensed under the [Creative Commons Attribution 4.0 International License](http://creativecommons.org/licenses/by/4.0/), except where otherwise noted.
+## Where things live
+
+- `src/content/` posts (projects and thoughts). Each post's `url` front matter sets its path.
+- `src/data/network.ts` nodes and copy for the network map on the home page.
+- `src/components/NetworkHero.astro` home page network map.
+- `src/components/Terminal.astro` PowerShell navigation (press backtick).
+- `src/components/Keyboard.astro` 3D dance! keyboard on the Projects page.
+- `src/components/CareerClimb.astro` stage profile timeline on the About page. Edit `stages` for the copy.
+- `src/components/Gamepad.astro` controller navigation.
+- `src/components/AccessSplash.astro` first-visit access evaluation.

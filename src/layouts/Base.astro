@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
 import Terminal from '../components/Terminal.astro';
+import Gamepad from '../components/Gamepad.astro';
+import AccessSplash from '../components/AccessSplash.astro';
 interface Props { title?: string; description?: string; }
 const { title, description = 'Chase Hunter. IT professional, tinkerer, builder.' } = Astro.props;
 const full = title ? `${title} | Chase Hunter` : 'Chase Hunter';
@@ -19,15 +21,18 @@ const full = title ? `${title} | Chase Hunter` : 'Chase Hunter';
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
   </head>
   <body>
+    <AccessSplash />
     <header class="site-header">
-      <a href="/">Chase Hunter</a>
+      <a href="/" aria-label="Chase Hunter, home"><span class="brand-full">Chase Hunter</span><span class="brand-short">CH</span></a>
       <nav>
         <a href="/projects/">Projects</a>
         <a href="/thoughts/">Thoughts</a>
+        <a href="/about/">About</a>
         <a href="/cv.pdf">Resume</a>
       </nav>
     </header>
     <slot />
     <Terminal />
+    <Gamepad />
   </body>
 </html>

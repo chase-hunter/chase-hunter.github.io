@@ -1,14 +1,17 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import Keyboard from '../components/Keyboard.astro';
 const items = (await getCollection('projects')).sort((a, b) => +b.data.date - +a.data.date);
 const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
 <Base title="Projects" description="Projects I have worked on.">
-  <main class="page">
+  <main class="page page-wide">
     <p class="label">Index</p>
     <h1>Projects</h1>
-    <ul class="index-list">
+    <p class="lede">This is a model of <a href="/dance/">dance!</a>, the 36-key split keyboard I designed. Press the keys. The orange thumb keys take you around the site.</p>
+    <Keyboard />
+    <ul class="index-list" id="list">
       {items.map((p) => (
         <li><a href={p.data.url}><span class="label">{fmt(p.data.date)}</span><span><span class="t">{p.data.title}</span><br /><span class="d">{p.data.description}</span></span></a></li>
       ))}

@@ -1,0 +1,101 @@
+---
+// Lets visitors drive the site with a controller (Xbox layout).
+// D-pad or left stick moves focus, A activates, B goes back, Start or View opens the terminal.
+---
+<div id="gp-toast" class="gp-toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+  const toast = document.getElementById('gp-toast')!;
+  let toastTimer = 0;
+  function say(msg: string) {
+    toast.textContent = msg;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => (toast.hidden = true), 3200);
+  }
+
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  function focusables() {
+    return [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => {
+      if (el.closest('[hidden], .sr-only')) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+
+  // Spatial navigation: pick the nearest element in the pressed direction.
+  function move(dir: 'up' | 'down' | 'left' | 'right') {
+    const list = focusables();
+    const cur = document.activeElement as HTMLElement | null;
+    if (!cur || !list.includes(cur)) { list[0]?.focus(); return; }
+    const a = cur.getBoundingClientRect();
+    const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best: HTMLElement | null = null, bestScore = Infinity;
+    for (const el of list) {
+      if (el === cur) continue;
+      const b = el.getBoundingClientRect();
+      const dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
+      const main = dir === 'up' ? -dy : dir === 'down' ? dy : dir === 'left' ? -dx : dx;
+      const cross = dir === 'up' || dir === 'down' ? Math.abs(dx) : Math.abs(dy);
+      if (main <= 4) continue;
+      const score = main + cross * 2.5;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) {
+      best.focus({ preventScroll: true });
+      best.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else if (dir === 'down' || dir === 'up') {
+      scrollBy({ top: dir === 'down' ? innerHeight * 0.4 : -innerHeight * 0.4, behavior: 'smooth' });
+    }
+  }
+
+  const prev: boolean[] = [];
+  let lastMove = 0, polling = false;
+  const BTN = { A: 0, B: 1, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+
+  function poll(now: number) {
+    const pad = [...(navigator.getGamepads?.() || [])].find(Boolean);
+    if (!pad) { polling = false; return; }
+    const down = (i: number) => !!pad.buttons[i]?.pressed;
+    const edge = (i: number) => down(i) && !prev[i];
+
+    const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
+    const dir =
+      down(BTN.UP) || ay < -0.6 ? 'up' :
+      down(BTN.DOWN) || ay > 0.6 ? 'down' :
+      down(BTN.LEFT) || ax < -0.6 ? 'left' :
+      down(BTN.RIGHT) || ax > 0.6 ? 'right' : null;
+    if (dir && now - lastMove > 180) { document.body.classList.add('gp-active'); move(dir); lastMove = now; }
+    if (!dir) lastMove = 0;
+
+    // Right stick scrolls the page.
+    const ry = pad.axes[3] || 0;
+    if (Math.abs(ry) > 0.2) scrollBy(0, ry * 18);
+
+    if (edge(BTN.A)) { document.body.classList.add('gp-active'); (document.activeElement as HTMLElement)?.click(); }
+    if (edge(BTN.B)) {
+      const term = document.getElementById('ps');
+      if (term && !term.hidden) document.getElementById('ps-close')?.click();
+      else history.back();
+    }
+    if (edge(BTN.START) || edge(BTN.VIEW)) document.getElementById('ps-toggle')?.click();
+
+    pad.buttons.forEach((b, i) => (prev[i] = b.pressed));
+    requestAnimationFrame(poll);
+  }
+  function start() { if (!polling) { polling = true; requestAnimationFrame(poll); } }
+
+  addEventListener('gamepadconnected', () => {
+    say('Controller connected. D-pad to move, A to select, B to go back, Start for the terminal.');
+    start();
+  });
+  addEventListener('gamepaddisconnected', () => say('Controller disconnected.'));
+  addEventListener('mousemove', () => document.body.classList.remove('gp-active'), { passive: true });
+  // Controllers that were already connected before this page loaded show up after the first button press.
+  if ([...(navigator.getGamepads?.() || [])].some(Boolean)) start();
+</script>
+
+<style is:global>
+  .gp-toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 60; max-width: calc(100vw - 2 * var(--gutter)); background: var(--ink-2); border: 1px solid var(--signal); color: var(--bone); font-family: var(--mono); font-size: 0.78rem; padding: 10px 14px; }
+  .gp-toast[hidden] { display: none; }
+</style>

@@ -1,0 +1,98 @@
+---
+// First-visit "Conditional Access" evaluation. Shows once per browser session; click or any key skips it.
+---
+<div id="ca" class="ca" role="dialog" aria-label="Access evaluation" hidden>
+  <div class="ca-card">
+    <p class="ca-org label">chasemhunter.com</p>
+    <h2 id="ca-title">Evaluating sign-in</h2>
+    <ul id="ca-checks" class="ca-checks"></ul>
+    <p class="ca-skip label">Click or press any key to skip</p>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    var seen = false;
+    try { seen = sessionStorage.getItem('ca-ok') === '1'; } catch (e) {}
+    var ua = navigator.userAgent || '';
+    var bot = /bot|crawl|spider|lighthouse|headless/i.test(ua);
+    if (seen || bot) return;
+    try { sessionStorage.setItem('ca-ok', '1'); } catch (e) {}
+
+    var ca = document.getElementById('ca');
+    var list = document.getElementById('ca-checks');
+    var title = document.getElementById('ca-title');
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    var platform =
+      /iPhone|iPad|iPod/.test(ua) ? 'iOS' :
+      /Android/.test(ua) ? 'Android' :
+      /Mac/.test(ua) ? 'macOS' :
+      /Win/.test(ua) ? 'Windows' :
+      /Linux/.test(ua) ? 'Linux' : 'Unknown';
+    var browser =
+      /Edg\//.test(ua) ? 'Edge' :
+      /Firefox\//.test(ua) ? 'Firefox' :
+      /Chrome\//.test(ua) ? 'Chrome' :
+      /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    var tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var place = tz ? tz.split('/').pop().replace(/_/g, ' ') : 'Somewhere';
+
+    var checks = [
+      ['Device platform', platform, 'Allowed'],
+      ['Client app', browser, 'Allowed'],
+      ['Named location', place, 'Trusted'],
+      ['Sign-in risk', 'Low', 'Passed'],
+      ['MFA', 'Curiosity', 'Satisfied'],
+    ];
+
+    ca.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    var timers = [];
+    var step = reduce ? 60 : 300;
+
+    checks.forEach(function (c, i) {
+      timers.push(setTimeout(function () {
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="k"></span><span class="v"></span><span class="r"></span>';
+        li.children[0].textContent = c[0];
+        li.children[1].textContent = c[1];
+        li.children[2].textContent = c[2];
+        list.appendChild(li);
+      }, 250 + i * step));
+    });
+    timers.push(setTimeout(function () {
+      title.textContent = 'Access granted';
+      ca.classList.add('ok');
+    }, 350 + checks.length * step));
+    timers.push(setTimeout(done, 1100 + checks.length * step));
+
+    function done() {
+      timers.forEach(clearTimeout);
+      ca.classList.add('out');
+      document.documentElement.style.overflow = '';
+      setTimeout(function () { ca.hidden = true; }, reduce ? 0 : 450);
+      removeEventListener('keydown', done);
+      ca.removeEventListener('click', done);
+    }
+    addEventListener('keydown', done);
+    ca.addEventListener('click', done);
+  })();
+</script>
+
+<style is:global>
+  .ca { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--ink); padding: var(--gutter); transition: opacity 0.45s ease, transform 0.45s ease; }
+  .ca[hidden] { display: none; }
+  .ca.out { opacity: 0; transform: scale(1.02); pointer-events: none; }
+  .ca-card { width: min(460px, 100%); border: 1px solid var(--line); background: var(--ink-2); padding: 28px 28px 22px; }
+  .ca-card h2 { font-family: var(--serif); font-weight: 400; font-size: 2rem; margin: 6px 0 18px; transition: color 0.3s; }
+  .ca.ok .ca-card h2 { color: var(--signal); }
+  .ca-checks { list-style: none; padding: 0; margin: 0 0 18px; min-height: 9.5em; font-family: var(--mono); font-size: 0.8rem; }
+  .ca-checks li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); animation: ca-in 0.25s ease both; }
+  .ca-checks .k { color: var(--muted); }
+  .ca-checks .v { color: var(--bone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ca-checks .r { color: #80ff9d; }
+  .ca-skip { margin: 0; opacity: 0.6; }
+  @keyframes ca-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+</style>

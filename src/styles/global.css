@@ -66,3 +66,13 @@ a:hover { color: var(--signal); }
 .index-list .d { color: var(--muted); font-size: 0.95rem; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.page-wide { max-width: calc(1100px + 2 * var(--gutter)); }
+.page-wide .index-list { max-width: var(--measure); }
+.lede { max-width: 56ch; color: var(--bone); opacity: 0.85; }
+
+.brand-short { display: none; }
+@media (max-width: 560px) { .brand-full { display: none; } .brand-short { display: inline; } }
+
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+body.gp-active :focus { outline: 2px solid var(--signal); outline-offset: 4px; box-shadow: 0 0 0 6px rgba(255, 91, 46, 0.18); }
