@@ -5,8 +5,8 @@ import { paints, DEFAULT_PAINT, DEFAULT_THEME } from '../data/paints';
 ---
 <script is:inline define:vars={{ paints, DEFAULT_PAINT, DEFAULT_THEME }}>
   (function () {
-    var BG = { dark: '#0B0C0E', light: '#F4F4F2' };
-    var FG = { dark: '#F2F2F0', light: '#0B0C0E' };
+    var BG = { dark: '#141517', light: '#FFFFFF' };
+    var FG = { dark: '#FFFFFF', light: '#1C1D20' };
 
     function rgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
     function hex(c) { return '#' + c.map(function (v) { return Math.round(v).toString(16).padStart(2, '0'); }).join(''); }

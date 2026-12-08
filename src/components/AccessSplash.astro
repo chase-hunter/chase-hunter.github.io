@@ -85,14 +85,14 @@
   .ca { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--ink); padding: var(--gutter); transition: opacity 0.45s ease, transform 0.45s ease; }
   .ca[hidden] { display: none; }
   .ca.out { opacity: 0; transform: scale(1.02); pointer-events: none; }
-  .ca-card { width: min(460px, 100%); border: 1px solid var(--line); border-top: 2px solid var(--paint); background: var(--surface); padding: 28px 28px 22px; }
-  .ca-card h2 { font-variation-settings: 'wdth' 115; font-weight: 600; letter-spacing: -0.015em; font-size: 1.7rem; margin: 6px 0 18px; transition: color 0.3s; }
+  .ca-card { width: min(420px, 100%); padding: 0; }
+  .ca-card h2 { font-weight: 400; letter-spacing: -0.03em; font-size: 1.7rem; margin: 6px 0 18px; transition: color 0.3s; }
   .ca.ok .ca-card h2 { color: var(--paint-text); }
   .ca-checks { list-style: none; padding: 0; margin: 0 0 18px; min-height: 9.5em; font-size: 0.82rem; }
   .ca-checks li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); animation: ca-in 0.25s ease both; }
   .ca-checks .k { color: var(--muted); }
   .ca-checks .v { color: var(--bone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ca-checks .r { color: var(--paint-text); }
+  .ca-checks .r { color: var(--fg); }
   .ca-skip { margin: 0; opacity: 0.6; }
   @keyframes ca-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 </style>

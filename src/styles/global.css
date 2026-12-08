@@ -1,49 +1,49 @@
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/inter-tight/wght.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 
 /* ---------- Tokens ----------
-   Dark is the default. Paint tokens (--paint, --paint-ink, --paint-line, --paint-text,
-   --paint-soft) are set at runtime by LookInit from the chosen paint, with contrast
-   checked against the current background. */
+   Monochrome first. The paint (set at runtime by LookInit) is an accent used sparingly:
+   the hero particles, the primary round button, and small details. */
 :root {
-  --bg: #0B0C0E;
-  --surface: #131518;
-  --surface-2: #1A1D21;
-  --line: #2A2D32;
-  --line-2: #1C1F23;
-  --fg: #F2F2F0;
-  --muted: #8E9196;
+  --bg: #141517;
+  --surface: #1C1D20;
+  --surface-2: #232427;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-2: rgba(255, 255, 255, 0.06);
+  --fg: #FFFFFF;
+  --muted: rgba(255, 255, 255, 0.55);
 
   --paint: #2C82C9;
   --paint-ink: #0B0C0E;
   --paint-line: #2C82C9;
   --paint-text: #2C82C9;
-  --paint-soft: #0F1D29;
+  --paint-soft: #15232F;
 
-  --sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  --sans: 'Inter Tight Variable', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
-  --gutter: clamp(20px, 4vw, 64px);
-  --measure: 66ch;
-  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --gutter: clamp(20px, 4.5vw, 72px);
+  --measure: 64ch;
+  --ease: cubic-bezier(0.7, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Legacy aliases used by earlier components. */
   --ink: var(--bg);
   --ink-2: var(--surface);
   --bone: var(--fg);
   --signal: var(--paint-line);
-  --link: var(--paint-text);
+  --link: var(--fg);
   --serif: var(--sans);
 }
 
 :root[data-theme='light'] {
-  --bg: #F4F4F2;
-  --surface: #FFFFFF;
-  --surface-2: #ECECE9;
-  --line: #D6D6D2;
-  --line-2: #E6E6E2;
-  --fg: #0B0C0E;
-  --muted: #62656A;
+  --bg: #FFFFFF;
+  --surface: #F3F3F3;
+  --surface-2: #EBEBEB;
+  --line: rgba(28, 29, 32, 0.14);
+  --line-2: rgba(28, 29, 32, 0.07);
+  --fg: #1C1D20;
+  --muted: rgba(28, 29, 32, 0.55);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -54,79 +54,94 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--sans);
-  font-variation-settings: 'wdth' 100;
+  font-weight: 400;
   font-size: 1.0625rem;
-  line-height: 1.65;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.35s var(--ease), color 0.35s var(--ease);
+  transition: background-color 0.4s var(--ease-out), color 0.4s var(--ease-out);
 }
-a { color: var(--paint-text); text-underline-offset: 4px; text-decoration-thickness: 1px; transition: color 0.2s var(--ease); }
-a:hover { color: var(--fg); }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 ::selection { background: var(--paint); color: var(--paint-ink); }
 
-/* Display type: a touch wider and heavier, mixed case, tight tracking. */
+/* Big, regular-weight, tightly tracked headings. No bold display type. */
 .display, .page h1 {
   font-family: var(--sans);
-  font-variation-settings: 'wdth' 115;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
+/* Small quiet labels: sentence case, muted. */
 .label {
-  font-family: var(--sans);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted);
 }
 
 /* ---------- Header ---------- */
 .site-header {
-  position: fixed; inset: 0 0 auto 0; z-index: 20;
-  display: flex; align-items: center; gap: 24px;
-  height: 64px; padding: 0 var(--gutter);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line-2);
+  position: absolute; inset: 0 0 auto 0; z-index: 20;
+  display: flex; align-items: center; gap: 28px;
+  height: 84px; padding: 0 var(--gutter);
 }
-.site-header .brand { color: var(--fg); text-decoration: none; font-weight: 600; font-variation-settings: 'wdth' 115; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
-.site-header nav { display: flex; gap: clamp(14px, 2.6vw, 32px); margin-left: auto; }
-.site-header nav a { color: var(--fg); text-decoration: none; font-size: 0.78rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; position: relative; padding: 6px 0; }
-.site-header nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--paint); transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--ease); }
-.site-header nav a:hover::after, .site-header nav a[aria-current='page']::after { transform: scaleX(1); }
+.site-header .brand { color: var(--fg); text-decoration: none; font-size: 0.95rem; white-space: nowrap; }
+.site-header nav { display: flex; gap: clamp(16px, 2.6vw, 36px); margin-left: auto; }
+.site-header nav a { color: var(--fg); text-decoration: none; font-size: 0.95rem; white-space: nowrap; position: relative; padding: 6px 0; }
+.site-header nav a::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--fg); transform: scale(0); transition: transform 0.35s var(--ease-out); }
+.site-header nav a:hover::after, .site-header nav a[aria-current='page']::after { transform: scale(1); }
 .brand-short { display: none; }
 @media (max-width: 720px) {
-  .site-header { gap: 14px; }
+  .site-header { gap: 16px; height: 72px; }
   .brand-full { display: none; }
   .brand-short { display: inline; }
   .nav-resume { display: none; }
 }
-@media (max-width: 400px) { .site-header nav { gap: 12px; } .site-header nav a { letter-spacing: 0.08em; } }
+@media (max-width: 400px) { .site-header nav { gap: 14px; } .site-header nav a { font-size: 0.88rem; } }
+
+/* ---------- Round button (the one place the paint shows up as a fill) ---------- */
+.btn-round {
+  display: inline-grid; place-items: center;
+  width: clamp(132px, 14vw, 172px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--paint); color: var(--paint-ink);
+  text-decoration: none; font-size: 1rem;
+  transition: transform 0.5s var(--ease-out), background-color 0.4s;
+  will-change: transform;
+}
+.btn-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 28px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--fg); text-decoration: none; font-size: 1rem;
+  transition: border-color 0.3s, background-color 0.3s, color 0.3s;
+}
+.btn-pill:hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 
 /* ---------- Pages ---------- */
-.page { padding: 132px var(--gutter) 96px; max-width: calc(var(--measure) + 2 * var(--gutter)); margin: 0 auto; }
-.page h1 { font-size: clamp(2.3rem, 5.6vw, 4rem); line-height: 1.04; margin: 14px 0 26px; }
-.page h2 { font-variation-settings: 'wdth' 110; font-weight: 600; font-size: 1.55rem; letter-spacing: -0.01em; margin: 2.4em 0 0.5em; }
+.page { padding: 160px var(--gutter) 112px; max-width: calc(var(--measure) + 2 * var(--gutter)); margin: 0 auto; }
+.page h1 { font-size: clamp(2.6rem, 6.4vw, 5rem); margin: 12px 0 32px; }
+.post h1 { font-size: clamp(2.1rem, 4.4vw, 3.4rem); line-height: 1.05; }
+.page h2 { font-weight: 400; font-size: 1.6rem; letter-spacing: -0.02em; margin: 2.4em 0 0.5em; }
 .page hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
 .page li { margin: 0.35em 0; }
-.page img { border-radius: 2px; }
+.page img { border-radius: 4px; }
+.page a { text-decoration-color: var(--line); }
+.page a:hover { text-decoration-color: var(--fg); }
 
-.index-list { list-style: none; padding: 0; margin: 48px 0 0; border-top: 1px solid var(--line); }
+.index-list { list-style: none; padding: 0; margin: 56px 0 0; border-top: 1px solid var(--line); }
 .index-list li { border-bottom: 1px solid var(--line); margin: 0; }
-.index-list a { display: grid; grid-template-columns: 7.5rem 1fr auto; align-items: baseline; gap: 16px; padding: 24px 0; color: var(--fg); text-decoration: none; }
-.index-list a::after { content: '\2192'; color: var(--muted); transition: transform 0.3s var(--ease), color 0.3s; }
-.index-list a:hover::after { transform: translateX(6px); color: var(--paint-text); }
-.index-list .t { font-variation-settings: 'wdth' 110; font-weight: 600; font-size: 1.3rem; line-height: 1.25; letter-spacing: -0.01em; }
-.index-list .d { color: var(--muted); font-size: 0.95rem; }
-@media (max-width: 560px) { .index-list a { grid-template-columns: 1fr auto; } .index-list a > .label { grid-column: 1 / -1; } }
+.index-list a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 24px; padding: 32px 0; color: var(--fg); text-decoration: none; transition: opacity 0.3s, padding 0.5s var(--ease-out); }
+.index-list:hover a { opacity: 0.4; }
+.index-list a:hover { opacity: 1; padding-left: 14px; }
+.index-list .t { font-size: clamp(1.4rem, 2.6vw, 2rem); letter-spacing: -0.025em; line-height: 1.15; }
+.index-list .d { grid-column: 1 / -1; color: var(--muted); font-size: 0.95rem; }
+.index-list > li > a > .label { order: 2; }
 
-.page-wide { max-width: calc(1120px + 2 * var(--gutter)); }
-.page-wide .index-list { max-width: var(--measure); }
-.lede { max-width: 56ch; font-size: 1.12rem; color: var(--fg); opacity: 0.86; }
+.page-wide { max-width: calc(1180px + 2 * var(--gutter)); }
+.page-wide .index-list { max-width: none; }
+.lede { max-width: 52ch; font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.5; color: var(--fg); }
 
-:focus-visible { outline: 2px solid var(--paint-line); outline-offset: 3px; }
-body.gp-active :focus { outline: 2px solid var(--paint-line); outline-offset: 4px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--paint) 22%, transparent); }
+:focus-visible { outline: 1px solid var(--fg); outline-offset: 4px; }
+body.gp-active :focus { outline: 1px solid var(--fg); outline-offset: 5px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--paint) 25%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

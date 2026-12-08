@@ -113,7 +113,7 @@
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     const size = text.length > 3 ? 54 : text.length > 1 ? 70 : 104;
-    g.font = `600 ${size}px "Archivo Variable", "Helvetica Neue", Arial, sans-serif`;
+    g.font = `500 ${size}px "Inter Tight Variable", "Helvetica Neue", Arial, sans-serif`;
     g.fillText(text, 128, 132);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
@@ -363,9 +363,9 @@
   .kb-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 36px; padding: 18px var(--gutter) 0; }
   .kb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .kb-group .label { margin-right: 4px; }
-  .kb-group button { background: none; border: 1px solid var(--line); color: var(--fg); font-family: var(--sans); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 10px; cursor: pointer; }
+  .kb-group button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); font-family: var(--sans); font-size: 0.85rem; padding: 7px 14px; cursor: pointer; transition: border-color 0.3s, background-color 0.3s, color 0.3s; }
   .kb-group button:hover { border-color: var(--muted); }
-  .kb-group button[aria-pressed='true'] { border-color: var(--fg); box-shadow: inset 0 -2px 0 var(--paint); }
+  .kb-group button[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
   .kb-paint-note { margin: 0; align-self: center; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
