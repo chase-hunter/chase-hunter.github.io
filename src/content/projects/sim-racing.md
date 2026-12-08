@@ -38,16 +38,40 @@ The Porsche 992 GT3 Cup was my favorite car. It's precise, demanding, and honest
 
 The rig is built on an aluminum profile cockpit, so every piece can be moved a few millimeters at a time.
 
-- **Cockpit:** an aluminum profile frame with an NRG seat on a slider mount.
-- **Wheel:** a direct-drive wheelbase on a front mount, with interchangeable GT-style wheels.
-- **Pedals:** load cell pedals on an adjustable pedal deck.
-- **Displays:** three curved Samsung monitors on the rig's own stand, wrapped around the seat.
-
-<!-- Placeholder: exact wheelbase, wheel, pedal, and monitor models. -->
+- **Cockpit:** an Advanced Sim Racing ASR 3 aluminum profile rig, with an NRG seat on a slider mount.
+- **Wheelbase:** a Simagic Alpha Mini direct-drive wheelbase.
+- **Wheel:** a Turn Racing R305 rim on a Simagic GT Pro hub.
+- **Pedals:** Heusinkveld Sprint load cell pedals.
+- **Displays:** three Samsung Odyssey G5 32-inch curved monitors, wrapped around the seat.
 
 <div class="figs">
   <figure><a href="/projects/sim-racing/rig-on.webp"><img src="/projects/sim-racing/rig-on-sm.webp" width="709" height="900" loading="lazy" alt="Sim racing rig with three curved monitors lit up, a wheel, pedals, and a bucket seat" /></a><figcaption>Lit up, mid-session.</figcaption></figure>
   <figure><a href="/projects/sim-racing/rig-off.webp"><img src="/projects/sim-racing/rig-off-sm.webp" width="675" height="900" loading="lazy" alt="The same sim rig in daylight with the monitors off" /></a><figcaption>Lights off: the aluminum frame, NRG seat, and triple monitors.</figcaption></figure>
+</div>
+
+## Feeling the road: tactile feedback with SimHub
+
+A direct-drive wheel tells your hands what the front tires are doing. It doesn't tell the rest of your body much. To fill that gap I added a tactile transducer, a speaker that has no cone and shakes whatever it's bolted to.
+
+- **Shaker:** a Dayton Audio bass shaker mounted directly to the back of the seat shell.
+- **Amplifier:** a compact Nobsound mini amp mounted to the rig frame, wired to the shaker with banana-plug speaker cable.
+- **Software:** [SimHub](https://www.simhubdash.com/) reads live telemetry from the sim, and its ShakeIt module turns that data into an audio signal for the amp.
+
+SimHub ShakeIt can turn telemetry into many different effects. These are the kinds that matter most from the seat:
+
+- **Road rumble:** a constant texture that changes with surface and speed.
+- **Road impacts:** a sharp jolt over curbs, bumps, and landings.
+- **Gear shifts:** a short kick on every upshift and downshift.
+- **Engine:** a vibration that follows RPM, so you can feel the shift point coming.
+- **Wheel slip and lock-up:** a signal when the tires start to give up, under braking or on throttle.
+
+Because the effects come from the sim's actual telemetry, they show up at the right moment instead of being canned sounds. Clipping a curb at the Nordschleife feels different from running over a seam in the asphalt.
+
+<!-- Placeholder: confirm which ShakeIt effects were enabled and any tuning notes. -->
+
+<div class="figs">
+  <figure><a href="/projects/sim-racing/bass-shaker.webp"><img src="/projects/sim-racing/bass-shaker-sm.webp" width="675" height="900" loading="lazy" alt="Dayton Audio bass shaker bolted to the back of the bucket seat, wired with banana plugs" /></a><figcaption>The Dayton Audio bass shaker on the back of the seat.</figcaption></figure>
+  <figure><a href="/projects/sim-racing/amp.webp"><img src="/projects/sim-racing/amp-sm.webp" width="675" height="900" loading="lazy" alt="Nobsound mini amplifier mounted to the aluminum rig frame below the seat" /></a><figcaption>The Nobsound mini amp powering it, mounted to the frame.</figcaption></figure>
 </div>
 
 ## Getting the position and field of view right
