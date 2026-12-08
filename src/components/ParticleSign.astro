@@ -95,8 +95,14 @@
         // Push particles away from the cursor in screen space.
         vec2 d = (ndc - uMouse) * vec2(uAspect, 1.0);
         float dist = length(d);
-        float push = uForce * smoothstep(0.055, 0.0, dist) * (0.6 + aSeed * 0.8);
-        mv.xy += normalize(d + 1e-5) * push * 0.22;
+        // Large, soft disturbance with no visible edge: a Gaussian falloff, a wide spread
+        // in how far each particle moves, plus a little swirl and depth scatter.
+        float fall = exp(-(dist * dist) / 0.05);
+        float amt = uForce * fall * (0.25 + aSeed * 1.75);
+        vec2 dir = normalize(d + 1e-5);
+        float swirl = sin(aSeed * 47.0 + uTime * 1.4);
+        mv.xy += (dir * (1.0 + 0.35 * swirl) + vec2(-dir.y, dir.x) * 0.7 * swirl) * amt * 1.35;
+        mv.z += (aSeed - 0.5) * amt * 2.4;
 
         gl_Position = projectionMatrix * mv;
         float size = (aSeed < 0.04 ? 4.0 : 2.4) * uPx * (13.0 / -mv.z);

@@ -1,0 +1,60 @@
+---
+title: "2023 Civic Type R"
+date: 2023-12-01
+updated: 2026-07-01
+ongoing: true
+url: /projects/civic-type-r/
+description: "A running build log for my FL5 Civic Type R, and why I think it's peak engineering."
+---
+
+## Why this car
+
+<!-- Placeholder: replace with Chase's own story of how he found and bought the car. -->
+
+The FL5 Civic Type R is the car I'd point to if someone asked what great engineering feels like from the driver's seat. It isn't the fastest or the most expensive car on the road. What makes it special is that every part of it seems to have been designed around one goal: making a front-wheel-drive car that's genuinely brilliant to drive hard, and still easy to live with every day.
+
+## Peak engineering
+
+- **The engine.** A 2.0-liter turbocharged four-cylinder (the K20C1) making 315 horsepower and 310 lb-ft of torque, with a 7,000 rpm redline. Torque arrives low and stays flat, and it still loves to rev.
+- **A manual only.** Every Type R is a six-speed manual, and it's one of the best shifters on sale. Rev-match control blips the throttle on downshifts, and you can turn it off if you'd rather heel-toe.
+- **Putting the power down.** A helical limited-slip differential and a dual-axis front strut, which separates the steering axis from the suspension, keep 315 horsepower from fighting the steering wheel. That's the usual problem with powerful front-wheel-drive cars, and Honda engineered it out.
+- **Brakes and grip.** Brembo four-piston front calipers on two-piece 13.8-inch rotors, and wide 265/30R19 Michelin Pilot Sport 4S tires.
+- **The proof.** In April 2023 the Type R set a front-wheel-drive lap record at the Nürburgring Nordschleife of 7:44.881. It also holds the front-wheel-drive record at Suzuka.
+
+And then it does all of that with four doors, a real trunk, and a comfortable ride on the commute.
+
+## Build log
+
+Newest first. Each entry gets photos and more detail as I add them.
+
+### PRL intake
+
+*Mid 2026 (exact date to come)*
+
+<!-- Placeholder: why PRL, install notes, sound and driving impressions, photos. -->
+
+Added a PRL Motorsports intake. More detail and photos to come.
+
+### Volk Racing TE37SL in Diamond Silver
+
+*Date to come*
+
+<!-- Placeholder: size and offset, fitment notes, photos. -->
+
+These were the hunt of the build. TE37SLs in Diamond Silver are discontinued, so finding a set meant watching listings for over a year. When the right set finally turned up, it was in South Carolina, so I drove down to get them. Fitment details and photos to come.
+
+### Swift springs
+
+*Date to come*
+
+<!-- Placeholder: drop amount, ride quality impressions, before and after photos. -->
+
+Lowered the car on Swift springs to close up the wheel gap without giving up the ride quality that makes the Type R so good every day. More detail to come.
+
+### Day one
+
+*December 2023*
+
+<!-- Placeholder: delivery story and day-one photos. -->
+
+The car came home in December 2023.

@@ -12,7 +12,13 @@ const base = {
 export const collections = {
   projects: defineCollection({
     loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
-    schema: z.object(base),
+    // Ongoing projects (a build log) set `ongoing: true`; `date` is the start and
+    // `updated` is the latest entry, which is used for sorting.
+    schema: z.object({
+      ...base,
+      ongoing: z.boolean().default(false),
+      updated: z.coerce.date().optional(),
+    }),
   }),
   // Thoughts and interests: long posts, short notes, or links to interesting things.
   // type: post (default) | note | link. A link entry should set `link` to the external URL.

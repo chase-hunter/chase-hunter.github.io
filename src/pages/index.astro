@@ -5,7 +5,7 @@ import ParticleSign from '../components/ParticleSign.astro';
 import SocialIcons from '../components/SocialIcons.astro';
 
 const work = [
-  ...(await getCollection('projects')).map((e) => ({ ...e.data, kind: 'Project' })),
+  ...(await getCollection('projects')).map((e) => ({ ...e.data, date: e.data.updated ?? e.data.date, kind: e.data.ongoing ? 'Ongoing' : 'Project' })),
   ...(await getCollection('thoughts')).filter((e) => e.data.type === 'post').map((e) => ({ ...e.data, kind: 'Post' })),
 ].sort((a, b) => +b.date - +a.date).slice(0, 5);
 ---
