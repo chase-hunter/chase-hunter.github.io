@@ -18,14 +18,13 @@
   const { cols, rows, pts } = data as { cols: number; rows: number; pts: number[][] };
   const N = pts.length;
   const RAMP = ' .:-=+*#%@';
-  const SCRAMBLE = '01+*:<>/';
 
   // Timeline, in seconds.
   const SHIFT = 12; // cells each hand travels toward the center
   const APPROACH_AT = 0.7, APPROACH_LEN = 2.4;
   const TOUCH_AT = APPROACH_AT + APPROACH_LEN;
-  const MORPH_AT = TOUCH_AT + 0.25, MORPH_LEN = 1.9, MORPH_SPREAD = 1.5;
-  const RETURN_AT = 15.5;
+  const MORPH_AT = TOUCH_AT + 0.1, MORPH_LEN = 3.6, MORPH_SPREAD = 1.6;
+  const RETURN_AT = 17;
   const CYCLE = RETURN_AT + MORPH_LEN + MORPH_SPREAD + 0.4;
 
   // DNA shape, in cell units (one unit = one cell width).
@@ -83,16 +82,31 @@
 
   // Colors follow the theme and the paint.
   let fg = '#ffffff', paint = '#2C82C9', rgb = [44, 130, 201];
+  // 0 = foreground, 1 = paint, 3..5 = steps between them so color flows with the shape.
+  let palette: string[] = ['#fff', '#2C82C9', '#fff', '#fff', '#fff', '#fff'];
+  const hexRgb = (h: string): number[] | null => {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(h);
+    if (!m) return null;
+    const x = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    return [0, 2, 4].map((o) => parseInt(x.slice(o, o + 2), 16));
+  };
   function readLook() {
     const css = getComputedStyle(document.documentElement);
     fg = css.getPropertyValue('--fg').trim() || '#ffffff';
     paint = css.getPropertyValue('--paint-text').trim() || css.getPropertyValue('--paint').trim() || '#2C82C9';
     const m = /^#([0-9a-f]{6})$/i.exec(paint);
     if (m) rgb = [0, 2, 4].map((o) => parseInt(m[1].slice(o, o + 2), 16));
+    const f = hexRgb(fg) || [255, 255, 255];
+    palette = [fg, paint, fg, 1, 2, 3].map((v, n) => {
+      if (n < 3) return v as string;
+      const t = (v as number) / 4;
+      return `rgb(${[0, 1, 2].map((c) => Math.round(f[c] + (rgb[c] - f[c]) * t)).join(',')})`;
+    });
     if (reduce) draw(TOUCH_AT, 0);
   }
 
   const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const ease5 = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10));
   const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
   // Pointer.
@@ -138,7 +152,7 @@
 
   // Draw one frame at timeline position T.
   const X = new Float32Array(N), Y = new Float32Array(N), B = new Int16Array(N), C = new Uint8Array(N);
-  const LEVELS = 6, CLASSES = 3;
+  const LEVELS = 6, CLASSES = 6;
   function draw(t: number, time: number) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -152,8 +166,8 @@
       // Morph progress for this character.
       let k: number;
       if (t < MORPH_AT) k = 0;
-      else if (t < RETURN_AT) k = ease((t - MORPH_AT - delay[i]) / MORPH_LEN);
-      else k = 1 - ease((t - RETURN_AT - delay[i]) / MORPH_LEN);
+      else if (t < RETURN_AT) k = ease5((t - MORPH_AT - delay[i]) / MORPH_LEN);
+      else k = 1 - ease5((t - RETURN_AT - delay[i]) / MORPH_LEN);
 
       // Hand pose.
       const bob = Math.sin(time * 0.9 + side[i]) * 0.5;
@@ -166,27 +180,31 @@
       let cls = 0;
 
       if (k > 0) {
-        // DNA pose.
+        // DNA pose. The helix widens and stretches out as the character arrives,
+        // and the path bows sideways so characters stream instead of sliding straight.
         const rung = kind[i] === 2;
         let u = uPos[i];
         if (rung) { const n = Math.round(turns * 9); u = Math.round(u * n) / n; }
+        const grow = ease(k);
         const th = u * turns * Math.PI * 2 + phase + (kind[i] === 1 ? Math.PI : 0);
         const s = rung ? (seed[i] * 2 - 1) : 1 + (seed2[i] - 0.5) * 0.12;
-        const dx = (u - 0.5) * L;
-        const dy0 = R * s * Math.sin(th), z = R * s * Math.cos(th);
+        const dx = (u - 0.5) * L * (0.55 + 0.45 * grow);
+        const dy0 = R * grow * s * Math.sin(th), z = R * grow * s * Math.cos(th);
         const sc = F / (F - z);
         const px = dx * sc, py0 = dy0 * sc;
         const dxr = px * Math.cos(TILT) - py0 * Math.sin(TILT);
         const dyr = px * Math.sin(TILT) + py0 * Math.cos(TILT);
-        const d = Math.max(-1, Math.min(1, z / R));
+        const d = Math.max(-1, Math.min(1, z / (R * Math.max(grow, 0.05))));
         const da = rung ? 0.18 + 0.4 * (d * 0.5 + 0.5) : 0.25 + 0.75 * (d * 0.5 + 0.5);
         const di = Math.max(2, Math.min(9, Math.round(3 + (d + 1) * 3)));
-        x = hpx + (dxr - hpx) * k;
-        y = hpy + (dyr - hpy) * k;
+        const bow = Math.sin(Math.PI * k) * (0.28 * (seed[i] - 0.35)) + Math.sin(Math.PI * k) * Math.sin(time * 1.6 + seed2[i] * 20) * 0.04;
+        const vxm = dxr - hpx, vym = dyr - hpy;
+        x = hpx + vxm * k - vym * bow;
+        y = hpy + vym * k + vxm * bow;
         a = a + (da - a) * k;
-        if (k > 0.5) cls = rung ? 2 : kind[i];
-        if (k >= 0.96) idx = rung ? Math.min(di, 6) : di;
-        else if (k > 0.04) idx = -1 - ((((i * 2654435761) >>> 0) + Math.floor(time * 12)) % SCRAMBLE.length);
+        // Characters change a step at a time as they travel, so there is no pop.
+        idx = Math.round(idx + ((rung ? Math.min(di, 6) : di) - idx) * ease(k));
+        if (kind[i] === 0) { const m = Math.round(k * 4); cls = m === 0 ? 0 : m === 4 ? 1 : 2 + m; }
       }
 
       let px = cx + x * cw + ox[i];
@@ -196,14 +214,14 @@
       if (mouseOn) {
         const ddx = px - mx, ddy = py - my;
         const near = Math.exp(-(ddx * ddx + ddy * ddy) / (2 * sigma * sigma * 0.5));
-        if (near > 0.05) { a = Math.min(1, a + near * 0.5); if (idx >= 0) idx = Math.min(9, idx + Math.round(near * 3)); }
+        if (near > 0.05) { a = Math.min(1, a + near * 0.5); idx = Math.min(9, idx + Math.round(near * 3)); }
       }
 
       X[i] = px;
       Y[i] = py;
       C[i] = cls;
       const lv = Math.max(0, Math.min(LEVELS - 1, Math.round(a * intro * (LEVELS - 1))));
-      B[i] = (cls * LEVELS + lv) * 32 + (idx >= 0 ? idx : 10 + (-idx - 1));
+      B[i] = (cls * LEVELS + lv) * 32 + idx;
     }
 
     // Glow where the fingers met.
@@ -221,17 +239,17 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (let cls = 0; cls < CLASSES; cls++) {
-      ctx.fillStyle = cls === 1 ? paint : fg;
+      ctx.fillStyle = palette[cls];
       for (let lv = 0; lv < LEVELS; lv++) {
         const base = (cls * LEVELS + lv) * 32;
-        const alpha = (lv / (LEVELS - 1)) * (cls === 2 ? 0.8 : 1);
+        const alpha = lv / (LEVELS - 1);
         if (alpha < 0.04) continue;
         ctx.globalAlpha = alpha;
         for (let i = 0; i < N; i++) {
           const b = B[i];
           if (b < base || b >= base + 32) continue;
           const c = b - base;
-          const chr = c < 10 ? RAMP[c] : SCRAMBLE[c - 10];
+          const chr = RAMP[c];
           if (chr === ' ') continue;
           ctx.fillText(chr, X[i], Y[i]);
         }
