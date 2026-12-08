@@ -11,13 +11,18 @@ export async function getStaticPaths() {
 }
 const { entry } = Astro.props;
 const { Content } = await render(entry);
-const d = entry.data.date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const data = entry.data as typeof entry.data & { type?: string; link?: string; source?: string };
+const d = data.date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const section = entry.collection === 'projects' ? { href: '/projects/', label: 'Projects' } : { href: '/thoughts/', label: 'Thoughts and Interests' };
 ---
-<Base title={entry.data.title} description={entry.data.description}>
+<Base title={data.title} description={data.description}>
   <article class="page post">
-    <p class="label">{d}</p>
-    <h1>{entry.data.title}</h1>
-    {entry.data.image && <img src={entry.data.image} alt="" style="max-width:100%;border-radius:4px;margin-bottom:2rem" />}
+    <p class="label"><a href={section.href}>{section.label}</a> · {d}</p>
+    <h1>{data.title}</h1>
+    {data.link && (
+      <p><a class="btn-pill" href={data.link} target="_blank" rel="noopener">Open {data.source ?? 'the link'} ↗</a></p>
+    )}
+    {data.image && <img src={data.image} alt="" style="max-width:100%;border-radius:4px;margin-bottom:2rem" />}
     <Content />
   </article>
 </Base>

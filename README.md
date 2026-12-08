@@ -23,3 +23,27 @@ npm run build    # outputs to dist/
 - `src/components/CareerClimb.astro` stage profile timeline on the About page. Edit `stages` for the copy.
 - `src/components/Gamepad.astro` controller navigation.
 - `src/components/AccessSplash.astro` first-visit access evaluation.
+
+## Posting to Thoughts and Interests
+
+Add a Markdown file to `src/content/thoughts/`. The `type` field picks the format:
+
+- `post` (default): a longer write-up.
+- `note`: a quick thought, a few lines.
+- `link`: something interesting elsewhere. Set `link` to the URL. The list links straight to it, and your page holds your notes.
+
+```md
+---
+title: "A great write-up on Xbox 360 boot security"
+date: 2026-12-07
+url: /thoughts/xbox-360-boot-security/
+description: "One sentence on why it's worth reading."
+type: link
+link: https://example.com/article
+source: "PT Swarm"
+---
+
+Optional notes or commentary go here.
+```
+
+Projects work the same way in `src/content/projects/`, without `type`, `link`, or `source`.

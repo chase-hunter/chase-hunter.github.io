@@ -95,8 +95,8 @@
         // Push particles away from the cursor in screen space.
         vec2 d = (ndc - uMouse) * vec2(uAspect, 1.0);
         float dist = length(d);
-        float push = uForce * smoothstep(0.42, 0.0, dist) * (0.6 + aSeed * 0.8);
-        mv.xy += normalize(d + 1e-5) * push * 1.6;
+        float push = uForce * smoothstep(0.17, 0.0, dist) * (0.6 + aSeed * 0.8);
+        mv.xy += normalize(d + 1e-5) * push * 0.75;
 
         gl_Position = projectionMatrix * mv;
         float size = (aSeed < 0.04 ? 4.0 : 2.4) * uPx * (13.0 / -mv.z);

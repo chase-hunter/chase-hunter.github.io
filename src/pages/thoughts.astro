@@ -2,16 +2,65 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 const items = (await getCollection('thoughts')).sort((a, b) => +b.data.date - +a.data.date);
-const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const host = (u?: string) => { try { return u ? new URL(u).hostname.replace(/^www\./, '') : ''; } catch { return ''; } };
+const kinds = [
+  { id: 'all', label: 'All' },
+  { id: 'post', label: 'Posts' },
+  { id: 'note', label: 'Notes' },
+  { id: 'link', label: 'Links' },
+].filter((k) => k.id === 'all' || items.some((i) => i.data.type === k.id));
 ---
-<Base title="Thoughts and Interests" description="Various thoughts and things I find interesting.">
-  <main class="page">
+<Base title="Thoughts and Interests" description="Notes, longer posts, and interesting things I've found around the web.">
+  <main class="page page-wide">
     <p class="label">Index</p>
     <h1>Thoughts and Interests</h1>
-    <ul class="index-list">
-      {items.map((p) => (
-        <li><a href={p.data.url}><span class="label">{fmt(p.data.date)}</span><span><span class="t">{p.data.title}</span><br /><span class="d">{p.data.description}</span></span></a></li>
-      ))}
+    <p class="lede">Longer posts, quick notes, and interesting things I've come across. Links open the original source.</p>
+
+    {kinds.length > 2 && (
+      <div class="filters" role="group" aria-label="Filter by type">
+        {kinds.map((k, i) => <button type="button" data-filter={k.id} aria-pressed={i === 0 ? 'true' : 'false'}>{k.label}</button>)}
+      </div>
+    )}
+
+    <ul class="index-list feed">
+      {items.map((p) => {
+        const ext = p.data.type === 'link' && p.data.link;
+        return (
+          <li data-type={p.data.type}>
+            <a href={ext ? p.data.link : p.data.url} {...(ext ? { target: '_blank', rel: 'noopener' } : {})}>
+              <span class="t">{p.data.title}{ext && <span class="ext" aria-hidden="true"> ↗</span>}</span>
+              <span class="label">{p.data.type === 'post' ? 'Post' : p.data.type === 'note' ? 'Note' : host(p.data.link) || 'Link'} · {fmt(p.data.date)}</span>
+              <span class="d">{p.data.description}</span>
+            </a>
+            {ext && <a class="discuss" href={p.data.url}>My notes</a>}
+          </li>
+        );
+      })}
     </ul>
   </main>
 </Base>
+
+<script>
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const rows = [...document.querySelectorAll<HTMLLIElement>('.feed > li')];
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      const f = b.dataset.filter;
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      rows.forEach((r) => (r.hidden = f !== 'all' && r.dataset.type !== f));
+    }),
+  );
+</script>
+
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 40px; }
+  .filters button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); font: 400 0.9rem/1 var(--sans); padding: 10px 18px; cursor: pointer; transition: background-color 0.3s, color 0.3s, border-color 0.3s; }
+  .filters button:hover { border-color: var(--fg); }
+  .filters button[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .feed li { position: relative; }
+  .feed li[hidden] { display: none; }
+  .ext { color: var(--muted); }
+  .discuss { position: absolute; right: 0; bottom: 32px; font-size: 0.85rem; color: var(--muted); }
+  .discuss:hover { color: var(--fg); }
+</style>
