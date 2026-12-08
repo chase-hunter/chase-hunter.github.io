@@ -1,9 +1,10 @@
 ---
-// Home hero. Two hands drawn in characters (sampled from an ASCII render of
-// Michelangelo's Creation of Adam, public domain) reach toward each other, touch,
-// then every character streams into a rotating DNA double helix, and back again.
-// Pointer or touch scatters the characters, horizontal movement spins the helix,
-// and a click or tap skips to the next beat.
+// Home hero. A field of characters that keeps changing what it is:
+// two hands (sampled from an ASCII render of Michelangelo's Creation of Adam, public
+// domain) reach and touch, flow into a rotating DNA helix, bloom into a flower, open
+// as a pair of eyes that follow the cursor, then return to the hands.
+// Pointer or touch scatters the characters, sideways movement spins the helix,
+// and a click or tap skips ahead.
 ---
 <canvas id="ascii-hands" class="ascii-hands" aria-hidden="true"></canvas>
 
@@ -19,25 +20,29 @@
   const N = pts.length;
   const RAMP = ' .:-=+*#%@';
 
+  // Shapes, in the order they appear.
+  const HANDS = 0, DNA = 1, FLOWER = 2, EYES = 3, SHAPES = 4;
+
   // Timeline, in seconds.
   const SHIFT = 12; // cells each hand travels toward the center
   const APPROACH_AT = 0.7, APPROACH_LEN = 2.4;
   const TOUCH_AT = APPROACH_AT + APPROACH_LEN;
-  const MORPH_AT = TOUCH_AT + 0.1, MORPH_LEN = 3.6, MORPH_SPREAD = 1.6;
-  const RETURN_AT = 17;
-  const CYCLE = RETURN_AT + MORPH_LEN + MORPH_SPREAD + 0.4;
+  const MORPH_LEN = 3.6, SPREAD = 1.6, MORPH_TOTAL = MORPH_LEN + SPREAD;
+  // Start of each morph: hands>DNA, DNA>flower, flower>eyes, eyes>hands.
+  const MSTART = [TOUCH_AT + 0.1, 13.5, 23.5, 34];
+  const CYCLE = MSTART[3] + MORPH_TOTAL + 0.4;
 
-  // DNA shape, in cell units (one unit = one cell width).
-  const R = 20, F = 200, TILT = 0.03;
+  const R = 20, F = 200, TILT = 0.03; // DNA radius, perspective depth, tilt
   const ROW_H = 5 / 3; // a cell is 3px wide and 5px tall in the source
 
   // Per particle data.
   const hx = new Float32Array(N), hy = new Float32Array(N);
   const lum = new Uint8Array(N), side = new Int8Array(N);
-  const seed = new Float32Array(N), seed2 = new Float32Array(N);
-  const kind = new Uint8Array(N); // 0 strand A, 1 strand B, 2 rung
+  const seed = new Float32Array(N), seed2 = new Float32Array(N), r2 = new Float32Array(N), r3 = new Float32Array(N);
+  const role = new Float32Array(N); // 0..1, picks the part of a shape a character plays
+  const kind = new Uint8Array(N); // helix: 0 strand A, 1 strand B, 2 rung
   const uPos = new Float32Array(N); // position along the helix, 0..1
-  const delay = new Float32Array(N);
+  const dly = Array.from({ length: SHAPES }, () => new Float32Array(N));
   const ox = new Float32Array(N), oy = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
 
   const GAP_CENTER = 127; // column where the two index fingers point
@@ -49,6 +54,9 @@
     side[i] = hx[i] < 0 ? -1 : 1;
     seed[i] = Math.random();
     seed2[i] = Math.random();
+    r2[i] = Math.random();
+    r3[i] = Math.random();
+    role[i] = Math.random();
   }
   // Rank by x so each character travels mostly sideways into the helix.
   const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => hx[a] + seed[a] * 3 - (hx[b] + seed[b] * 3));
@@ -60,7 +68,13 @@
     kind[i] = f < 0.36 ? 0 : f < 0.72 ? 1 : 2;
     maxD = Math.max(maxD, Math.hypot(hx[i], hy[i] * 0.6));
   }
-  for (let i = 0; i < N; i++) delay[i] = (Math.hypot(hx[i], hy[i] * 0.6) / maxD) * MORPH_SPREAD;
+  for (let i = 0; i < N; i++) {
+    const d = Math.hypot(hx[i], hy[i] * 0.6) / maxD;
+    dly[0][i] = d * SPREAD; // hands > helix: ripples out from the touch
+    dly[1][i] = Math.abs(uPos[i] - 0.5) * 2 * SPREAD; // helix > flower: center out
+    dly[2][i] = seed[i] * SPREAD; // flower > eyes: a shimmer
+    dly[3][i] = (1 - d) * SPREAD; // eyes > hands: edges first
+  }
 
   // Layout.
   let W = 0, H = 0, dpr = 1, cw = 5, ch = 7.5, cx = 0, cy = 0, L = 170, turns = 4.5, sigma = 100;
@@ -90,12 +104,12 @@
     const x = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
     return [0, 2, 4].map((o) => parseInt(x.slice(o, o + 2), 16));
   };
+  const MIX_CLASS = [0, 3, 4, 5, 1];
   function readLook() {
     const css = getComputedStyle(document.documentElement);
     fg = css.getPropertyValue('--fg').trim() || '#ffffff';
     paint = css.getPropertyValue('--paint-text').trim() || css.getPropertyValue('--paint').trim() || '#2C82C9';
-    const m = /^#([0-9a-f]{6})$/i.exec(paint);
-    if (m) rgb = [0, 2, 4].map((o) => parseInt(m[1].slice(o, o + 2), 16));
+    rgb = hexRgb(paint) || rgb;
     const f = hexRgb(fg) || [255, 255, 255];
     palette = [fg, paint, fg, 1, 2, 3].map((v, n) => {
       if (n < 3) return v as string;
@@ -108,10 +122,11 @@
   const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   const ease5 = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10));
   const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+  const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
   // Pointer.
   let mx = -9999, my = -9999, push = 0, pushTarget = 0, lastMove = 0, lastX = 0;
-  let spin = 0, phase = 0;
+  let spin = 0, phase = 0, gazeX = 0, gazeY = 0;
   function pointAt(clientX: number, clientY: number) {
     const r = canvas.getBoundingClientRect();
     mx = clientX - r.left;
@@ -128,13 +143,16 @@
   section.addEventListener('touchmove', touchAt, { passive: true });
   section.addEventListener('touchend', () => { lastMove = performance.now() - 900; }, { passive: true });
 
-  // Click or tap skips ahead to the next beat.
+  // Click or tap skips ahead: finish the morph in progress, or jump to the next one.
   let target = -1;
   section.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('a,button')) return;
-    if (T < TOUCH_AT) target = TOUCH_AT + 0.1;
-    else if (T < RETURN_AT) target = RETURN_AT;
-    else target = CYCLE;
+    if (T < MSTART[0]) { target = MSTART[0] + 0.1; return; }
+    for (let m = 0; m < SHAPES; m++) {
+      if (T < MSTART[m] + MORPH_TOTAL) { target = MSTART[m] + MORPH_TOTAL; return; }
+      if (m < SHAPES - 1 && T < MSTART[m + 1]) { target = MSTART[m + 1]; return; }
+    }
+    target = CYCLE;
   });
 
   // Sparks when the fingertips meet.
@@ -150,82 +168,251 @@
     flash = 1;
   }
 
-  // Draw one frame at timeline position T.
-  const X = new Float32Array(N), Y = new Float32Array(N), B = new Int16Array(N), C = new Uint8Array(N);
+  // ---------------------------------------------------------------------------
+  // Poses. Each fills the same outputs: position in cell units, alpha, ramp index,
+  // and how much of the paint color to use. `f` is how fully formed the shape is
+  // (0 = tight and closed, 1 = complete), so every shape grows in and out of itself.
+  let oX = 0, oY = 0, oA = 0, oI = 0, oM = 0;
+  const GOLDEN = 2.399963;
+
+  function poseHands(i: number, f: number, shift: number, time: number) {
+    const s = 0.7 + 0.3 * f;
+    oX = (hx[i] - side[i] * shift) * s;
+    oY = (hy[i] + Math.sin(time * 0.9 + side[i]) * 0.5) * s;
+    oA = (0.3 + 0.7 * (lum[i] / 9)) * (0.45 + 0.55 * f);
+    oI = lum[i];
+    oM = 0;
+  }
+
+  function poseDNA(i: number, f: number) {
+    const rung = kind[i] === 2;
+    let u = uPos[i];
+    if (rung) { const n = Math.round(turns * 9); u = Math.round(u * n) / n; }
+    const th = u * turns * Math.PI * 2 + phase + (kind[i] === 1 ? Math.PI : 0);
+    const s = rung ? seed[i] * 2 - 1 : 1 + (seed2[i] - 0.5) * 0.12;
+    const dx = (u - 0.5) * L * (0.55 + 0.45 * f);
+    const dy0 = R * f * s * Math.sin(th), z = R * f * s * Math.cos(th);
+    const sc = F / (F - z);
+    const px = dx * sc, py = dy0 * sc;
+    oX = px * Math.cos(TILT) - py * Math.sin(TILT);
+    oY = px * Math.sin(TILT) + py * Math.cos(TILT);
+    const d = clamp(z / (R * Math.max(f, 0.05)), -1, 1);
+    oA = (rung ? 0.18 + 0.4 * (d * 0.5 + 0.5) : 0.25 + 0.75 * (d * 0.5 + 0.5)) * (0.5 + 0.5 * f);
+    const di = clamp(Math.round(3 + (d + 1) * 3), 2, 9);
+    oI = rung ? Math.min(di, 6) : di;
+    oM = kind[i] === 0 ? 1 : 0;
+  }
+
+  // A layered flower with a stem and two leaves. f opens the bud.
+  const FLOWER_Y = -9;
+  function poseFlower(i: number, f: number, time: number) {
+    const q = role[i];
+    const open = 0.16 + 0.84 * f;
+    const breathe = 1 + 0.02 * Math.sin(time * 1.1);
+    let x = 0, y = 0;
+    if (q < 0.84) {
+      // Petal layers: outer, middle, inner, then the seed head.
+      let layer: number, P: number, Rl: number, rot: number, bright: number, m: number;
+      if (q < 0.36) { layer = 0; P = 9; Rl = 38; rot = time * 0.04; bright = 0; m = 1; }
+      else if (q < 0.60) { layer = 1; P = 7; Rl = 28; rot = -time * 0.07 + 0.3; bright = 1; m = 0.75; }
+      else if (q < 0.74) { layer = 2; P = 5; Rl = 17; rot = time * 0.1 + 0.9; bright = 2; m = 0.5; }
+      else { layer = 3; P = 0; Rl = 5.5; rot = 0; bright = 3; m = 0.25; }
+      const twist = (1 - f) * (1.6 + layer * 0.5);
+      const th = r2[i] * Math.PI * 2;
+      let rr: number;
+      if (layer === 3) {
+        // Seed head: golden spiral dots.
+        const j = r3[i] * 90;
+        rr = Math.sqrt(j / 90) * Rl;
+        x = Math.cos(j * GOLDEN) * rr;
+        y = Math.sin(j * GOLDEN) * rr;
+        oI = 7 + (seed[i] < 0.4 ? 2 : 1);
+        oA = 0.95;
+      } else {
+        // A petal is a teardrop: characters sit on its edges, its midrib and a light fill.
+        const p = Math.floor(r2[i] * P);
+        const phi = (p / P) * Math.PI * 2 + rot + twist;
+        const sl = r3[i];
+        const pick = (seed2[i] * 13.7) % 1;
+        const w = pick < 0.3 ? 0.88 + 0.12 * seed[i] : pick < 0.6 ? -(0.88 + 0.12 * seed[i]) : pick < 0.72 ? 0.05 * (seed[i] - 0.5) : (seed[i] * 2 - 1) * 0.8;
+        const halfW = Math.sin(Math.PI * Math.pow(sl, 0.75)) * Rl * (Math.PI / P) * 1.1;
+        const along = sl * Rl, lat = w * halfW;
+        x = Math.cos(phi) * along - Math.sin(phi) * lat;
+        y = (Math.sin(phi) * along + Math.cos(phi) * lat) * 0.92;
+        const edge = w * w;
+        oI = clamp(Math.round(2 + bright + 4 * edge + 2 * sl), 2, 9);
+        oA = (0.3 + 0.55 * edge + 0.08 * bright) * (0.4 + 0.6 * f);
+      }
+      oM = m;
+      x *= open * breathe;
+      y = FLOWER_Y + y * open * breathe;
+    } else if (q < 0.93) {
+      // Stem, curving gently down from the flower.
+      const t = r3[i];
+      const sy = FLOWER_Y + 8 + t * 46;
+      x = 4 * Math.sin(t * 2.4 + 0.4) * open;
+      y = FLOWER_Y + (sy - FLOWER_Y) * (0.25 + 0.75 * f);
+      oI = 4 + (seed[i] < 0.3 ? 1 : 0);
+      oA = (0.35 + 0.4 * f) * (0.6 + 0.4 * r2[i]);
+      oM = 0;
+    } else {
+      // Two leaves.
+      const sd = seed[i] < 0.5 ? -1 : 1;
+      const t = r3[i];
+      const bx = 0, by = FLOWER_Y + 26;
+      const ax = sd * 0.82, ay = -0.57;
+      const a = t * 21;
+      const off = Math.sin(t * Math.PI) * 5.5 * (r2[i] * 2 - 1);
+      x = (bx + ax * a - ay * off) * open;
+      y = FLOWER_Y + (by + ay * a + ax * off - FLOWER_Y) * (0.25 + 0.75 * f);
+      oI = 5;
+      oA = (0.4 + 0.4 * f) * (0.6 + 0.4 * r2[i]);
+      oM = 0.25;
+    }
+    oX = x;
+    oY = y;
+  }
+
+  // A pair of eyes that follow the pointer and blink. f opens the lids.
+  const EYE_X = 40, EYE_W = 30, EYE_H = 14, EYE_Y = -6, IRIS = 11;
+  let blink = 0;
+  function poseEyes(i: number, f: number) {
+    const q = role[i];
+    const e = seed[i] < 0.5 ? -1 : 1;
+    const open = clamp01(f * (1 - blink));
+    const ex = e * EYE_X, ey = EYE_Y;
+    const t = r3[i] * 2 - 1;
+    const shape = Math.pow(Math.max(0, 1 - t * t), 0.8);
+    const lx = t * EYE_W;
+    const upper = -EYE_H * shape * open, lower = EYE_H * 0.7 * shape * open;
+    const gx = gazeX * 7, gy = gazeY * 4;
+    let x = 0, y = 0;
+    if (q < 0.26) {
+      // Lid outline.
+      const up = r2[i] < 0.58;
+      x = ex + lx;
+      y = ey + (up ? upper : lower);
+      oI = up ? 8 : 5;
+      oA = 0.9 * (0.4 + 0.6 * f);
+      oM = 0;
+    } else if (q < 0.54) {
+      // Iris: a bright ring with a dark pupil in the middle.
+      const th = r2[i] * Math.PI * 2;
+      const rho = 0.46 + 0.54 * Math.sqrt(r3[i]);
+      x = ex + gx + Math.cos(th) * IRIS * rho;
+      y = ey + gy + Math.sin(th) * IRIS * rho * clamp(open * 1.5, 0.05, 1);
+      const sh = Math.pow(Math.max(0, 1 - ((x - ex) / EYE_W) ** 2), 0.8);
+      y = clamp(y, ey - EYE_H * sh * open, ey + EYE_H * 0.7 * sh * open);
+      oI = 4 + Math.round(rho * 4);
+      oA = 0.95 * (0.3 + 0.7 * f);
+      oM = 1;
+    } else if (q < 0.67) {
+      // Faint dots across the white of the eye.
+      const sh = Math.pow(Math.max(0, 1 - t * t * 0.8), 0.8);
+      x = ex + t * EYE_W * 0.92;
+      y = ey - EYE_H * sh * open + (EYE_H * 1.7 * sh * open) * r2[i];
+      oI = 2;
+      oA = 0.4 * f;
+      oM = 0;
+    } else if (q < 0.78) {
+      // Eyebrows.
+      x = ex + t * EYE_W * 1.05;
+      y = ey - EYE_H - 8 - 5 * (1 - t * t) + t * t * 5 + 3 * (1 - f) + (e * t > 0.3 ? -2 : 0);
+      oI = 6;
+      oA = 0.7 * (0.4 + 0.6 * f);
+      oM = 0;
+    } else if (q < 0.91) {
+      // Lashes fanning out of the upper lid.
+      const li = Math.floor(r2[i] * 9);
+      const tt = -0.85 + li * 0.2125;
+      const sh = Math.pow(Math.max(0, 1 - tt * tt), 0.8);
+      const len = (2 + r3[i] * 8) * open;
+      x = ex + tt * EYE_W + tt * len * 0.55;
+      y = ey - EYE_H * sh * open - len;
+      oI = 5;
+      oA = 0.65 * f;
+      oM = 0;
+    } else {
+      // Catchlight.
+      x = ex + gx - 4 + r2[i] * 3;
+      y = ey + gy - 4 + r3[i] * 3;
+      y = ey + (y - ey) * clamp(open * 1.5, 0.05, 1);
+      oI = 9;
+      oA = 1 * f;
+      oM = 0;
+    }
+    oX = x;
+    oY = y;
+  }
+
+  function pose(shape: number, i: number, f: number, shift: number, time: number) {
+    if (shape === HANDS) poseHands(i, f, shift, time);
+    else if (shape === DNA) poseDNA(i, f);
+    else if (shape === FLOWER) poseFlower(i, f, time);
+    else poseEyes(i, f);
+  }
+
+  // Draw one frame at timeline position t.
+  const X = new Float32Array(N), Y = new Float32Array(N), B = new Int16Array(N);
   const LEVELS = 6, CLASSES = 6;
   function draw(t: number, time: number) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    const approach = t < RETURN_AT ? ease((t - APPROACH_AT) / APPROACH_LEN) : 0;
-    const shift = SHIFT * approach;
     const mouseOn = push > 0.01;
     const intro = reduce ? 1 : clamp01(time / 0.9);
 
+    // Which morph are we in, and how far along the hands' approach.
+    let m = -1;
+    for (let j = 0; j < SHAPES; j++) if (t >= MSTART[j]) m = j;
+    const approach = ease((t - APPROACH_AT) / APPROACH_LEN);
+
     for (let i = 0; i < N; i++) {
-      // Morph progress for this character.
-      let k: number;
-      if (t < MORPH_AT) k = 0;
-      else if (t < RETURN_AT) k = ease5((t - MORPH_AT - delay[i]) / MORPH_LEN);
-      else k = 1 - ease5((t - RETURN_AT - delay[i]) / MORPH_LEN);
-
-      // Hand pose.
-      const bob = Math.sin(time * 0.9 + side[i]) * 0.5;
-      const hpx = hx[i] + side[i] * -shift;
-      const hpy = hy[i] + bob;
-      let x = hpx, y = hpy;
-      let level = lum[i] / 9;
-      let a = 0.3 + 0.7 * level;
-      let idx = lum[i];
-      let cls = 0;
-
-      if (k > 0) {
-        // DNA pose. The helix widens and stretches out as the character arrives,
-        // and the path bows sideways so characters stream instead of sliding straight.
-        const rung = kind[i] === 2;
-        let u = uPos[i];
-        if (rung) { const n = Math.round(turns * 9); u = Math.round(u * n) / n; }
-        const grow = ease(k);
-        const th = u * turns * Math.PI * 2 + phase + (kind[i] === 1 ? Math.PI : 0);
-        const s = rung ? (seed[i] * 2 - 1) : 1 + (seed2[i] - 0.5) * 0.12;
-        const dx = (u - 0.5) * L * (0.55 + 0.45 * grow);
-        const dy0 = R * grow * s * Math.sin(th), z = R * grow * s * Math.cos(th);
-        const sc = F / (F - z);
-        const px = dx * sc, py0 = dy0 * sc;
-        const dxr = px * Math.cos(TILT) - py0 * Math.sin(TILT);
-        const dyr = px * Math.sin(TILT) + py0 * Math.cos(TILT);
-        const d = Math.max(-1, Math.min(1, z / (R * Math.max(grow, 0.05))));
-        const da = rung ? 0.18 + 0.4 * (d * 0.5 + 0.5) : 0.25 + 0.75 * (d * 0.5 + 0.5);
-        const di = Math.max(2, Math.min(9, Math.round(3 + (d + 1) * 3)));
-        const bow = Math.sin(Math.PI * k) * (0.28 * (seed[i] - 0.35)) + Math.sin(Math.PI * k) * Math.sin(time * 1.6 + seed2[i] * 20) * 0.04;
-        const vxm = dxr - hpx, vym = dyr - hpy;
-        x = hpx + vxm * k - vym * bow;
-        y = hpy + vym * k + vxm * bow;
-        a = a + (da - a) * k;
-        // Characters change a step at a time as they travel, so there is no pop.
-        idx = Math.round(idx + ((rung ? Math.min(di, 6) : di) - idx) * ease(k));
-        if (kind[i] === 0) { const m = Math.round(k * 4); cls = m === 0 ? 0 : m === 4 ? 1 : 2 + m; }
+      let a: number, idx: number, mix: number, x: number, y: number;
+      if (m < 0) {
+        // Before the first morph: just the hands, reaching.
+        poseHands(i, 1, SHIFT * approach, time);
+        x = oX; y = oY; a = oA; idx = oI; mix = oM;
+      } else {
+        const from = m, to = (m + 1) % SHAPES;
+        const k = ease5((t - MSTART[m] - dly[m][i]) / MORPH_LEN);
+        if (k <= 0) { pose(from, i, 1, from === HANDS ? SHIFT : 0, time); x = oX; y = oY; a = oA; idx = oI; mix = oM; }
+        else if (k >= 1) { pose(to, i, 1, to === HANDS ? 0 : SHIFT, time); x = oX; y = oY; a = oA; idx = oI; mix = oM; }
+        else {
+          const e = ease(k);
+          pose(from, i, 1 - e, from === HANDS ? SHIFT : 0, time);
+          const ax = oX, ay = oY, aa = oA, ai = oI, am = oM;
+          pose(to, i, e, to === HANDS ? 0 : SHIFT, time);
+          // Characters travel along a curved path, so the change streams instead of sliding.
+          const bow = Math.sin(Math.PI * k) * (0.28 * (seed[i] - 0.35)) + Math.sin(Math.PI * k) * Math.sin(time * 1.6 + seed2[i] * 20) * 0.04;
+          const vxm = oX - ax, vym = oY - ay;
+          x = ax + vxm * k - vym * bow;
+          y = ay + vym * k + vxm * bow;
+          a = aa + (oA - aa) * k;
+          idx = Math.round(ai + (oI - ai) * e); // step through the ramp, no pop
+          mix = am + (oM - am) * e;
+        }
       }
 
-      let px = cx + x * cw + ox[i];
-      let py = cy + y * cw + oy[i];
+      const px = cx + x * cw + ox[i];
+      const py = cy + y * cw + oy[i];
 
       // Characters near the pointer light up.
       if (mouseOn) {
         const ddx = px - mx, ddy = py - my;
-        const near = Math.exp(-(ddx * ddx + ddy * ddy) / (2 * sigma * sigma * 0.5));
+        const near = Math.exp(-(ddx * ddx + ddy * ddy) / (sigma * sigma));
         if (near > 0.05) { a = Math.min(1, a + near * 0.5); idx = Math.min(9, idx + Math.round(near * 3)); }
       }
 
       X[i] = px;
       Y[i] = py;
-      C[i] = cls;
-      const lv = Math.max(0, Math.min(LEVELS - 1, Math.round(a * intro * (LEVELS - 1))));
-      B[i] = (cls * LEVELS + lv) * 32 + idx;
+      const cls = MIX_CLASS[clamp(Math.round(mix * 4), 0, 4)];
+      const lv = clamp(Math.round(a * intro * (LEVELS - 1)), 0, LEVELS - 1);
+      B[i] = (cls * LEVELS + lv) * 32 + clamp(idx, 0, 9);
     }
 
     // Glow where the fingers met.
-    if (flash > 0.01 && rgb) {
+    if (flash > 0.01) {
       const gx = cx, gy = cy + ROW_H * cw, gr = 18 * cw;
       const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
       g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${0.55 * flash})`);
@@ -248,8 +435,7 @@
         for (let i = 0; i < N; i++) {
           const b = B[i];
           if (b < base || b >= base + 32) continue;
-          const c = b - base;
-          const chr = RAMP[c];
+          const chr = RAMP[b - base];
           if (chr === ' ') continue;
           ctx.fillText(chr, X[i], Y[i]);
         }
@@ -279,7 +465,7 @@
       T += dt * speed;
       if (target >= 0 && T >= target) { T = target; target = -1; }
       if (T >= CYCLE) { T -= CYCLE; touched = false; }
-      if (!touched && T >= TOUCH_AT && T < MORPH_AT + 0.5) { touched = true; burst(); }
+      if (!touched && T >= TOUCH_AT && T < MSTART[0] + 0.5) { touched = true; burst(); }
 
       // Pointer force and the spring that brings characters home.
       if (performance.now() - lastMove > 1400) pushTarget = 0;
@@ -290,9 +476,8 @@
         let fx = -K * ox[i] - D * vx[i];
         let fy = -K * oy[i] - D * vy[i];
         if (push > 0.01) {
-          // Same soft Gaussian scatter as before: big, with no visible edge.
-          const px = cx + ox[i], py = cy + oy[i];
-          const dx = (X[i] || px) - mx, dy = (Y[i] || py) - my;
+          // Soft Gaussian scatter: big, with no visible edge.
+          const dx = (X[i] || cx) - mx, dy = (Y[i] || cy) - my;
           const fall = Math.exp(-(dx * dx + dy * dy) / sg2);
           if (fall > 0.002) {
             const dist = Math.hypot(dx, dy) + 1e-3;
@@ -311,6 +496,15 @@
       // The helix keeps turning; moving the pointer sideways spins it faster.
       spin += (0.55 - spin) * Math.min(1, dt * 0.8);
       phase += spin * dt;
+
+      // The eyes look at the pointer, wander when it is idle, and blink now and then.
+      const idle = performance.now() - lastMove > 2500;
+      const tgx = idle ? Math.sin(time * 0.45) * 0.7 : clamp((mx - cx) / (W * 0.35), -1, 1);
+      const tgy = idle ? Math.sin(time * 0.31 + 1) * 0.35 : clamp((my - cy) / (H * 0.3), -1, 1);
+      gazeX += (tgx - gazeX) * Math.min(1, dt * 5);
+      gazeY += (tgy - gazeY) * Math.min(1, dt * 5);
+      const bp = time % 4.6;
+      blink = bp < 0.2 ? Math.sin((bp / 0.2) * Math.PI) : 0;
 
       for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.96; s.vy *= 0.96; s.life -= dt; }
       sparks = sparks.filter((s) => s.life > 0);
