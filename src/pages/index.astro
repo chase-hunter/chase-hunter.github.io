@@ -2,11 +2,12 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ParticleSign from '../components/ParticleSign.astro';
+import SocialIcons from '../components/SocialIcons.astro';
 
 const work = [
   ...(await getCollection('projects')).map((e) => ({ ...e.data, kind: 'Project' })),
-  ...(await getCollection('thoughts')).map((e) => ({ ...e.data, kind: 'Note' })),
-].sort((a, b) => +b.date - +a.date);
+  ...(await getCollection('thoughts')).filter((e) => e.data.type === 'post').map((e) => ({ ...e.data, kind: 'Post' })),
+].sort((a, b) => +b.date - +a.date).slice(0, 5);
 ---
 <Base>
   <section class="hero">
@@ -14,6 +15,7 @@ const work = [
     <div class="hero-meta">
       <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 8v10H8" /></svg>
       <p>Senior IT Specialist<br />Atlanta, Georgia</p>
+      <SocialIcons class="hero-social" />
     </div>
     <h1 class="display hero-name">Chase Hunter</h1>
   </section>
@@ -48,7 +50,7 @@ const work = [
     </div>
     <div class="contact-actions">
       <a class="btn-pill" href="mailto:chasemhunter@gmail.com">chasemhunter@gmail.com</a>
-      <a class="btn-pill" href="https://www.linkedin.com/in/chase-hunter-b47572235/">LinkedIn</a>
+      <SocialIcons />
     </div>
     <div class="contact-foot">
       <div><p class="label">Version</p><p>2026 Edition</p></div>
@@ -89,7 +91,8 @@ const work = [
 
 <style>
   .hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
-  .hero-meta { position: absolute; right: var(--gutter); top: 38%; z-index: 1; pointer-events: none; }
+  .hero-meta { position: absolute; right: var(--gutter); top: 34%; z-index: 2; }
+  .hero-meta :global(.hero-social) { margin-top: 24px; }
   .hero-meta p { margin: 18px 0 0; font-size: clamp(1.05rem, 1.6vw, 1.4rem); line-height: 1.35; }
   .arrow { width: 22px; height: 22px; fill: none; stroke: var(--fg); stroke-width: 1.4; }
   .hero-name { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 4vh, 48px); margin: 0; z-index: 1; font-size: clamp(3.6rem, 13.5vw, 15rem); white-space: nowrap; pointer-events: none; }
@@ -113,7 +116,7 @@ const work = [
   .contact-head { display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); max-width: 1400px; margin: 0 auto; }
   .contact-head img { width: clamp(56px, 6vw, 96px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
   .contact-head h2 { margin: 0; font-size: clamp(3rem, 9vw, 8rem); }
-  .contact-actions { display: flex; flex-wrap: wrap; gap: 14px; max-width: 1400px; margin: clamp(40px, 6vw, 80px) auto 0; padding-top: clamp(40px, 6vw, 80px); border-top: 1px solid var(--line); }
+  .contact-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; max-width: 1400px; margin: clamp(40px, 6vw, 80px) auto 0; padding-top: clamp(40px, 6vw, 80px); border-top: 1px solid var(--line); }
   .contact-foot { display: flex; flex-wrap: wrap; gap: 32px 64px; max-width: 1400px; margin: clamp(80px, 10vw, 140px) auto 0; }
   .contact-foot p { margin: 0; }
   .contact-foot .label { margin-bottom: 6px; font-size: 0.75rem; }

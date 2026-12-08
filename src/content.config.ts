@@ -1,15 +1,28 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
-const schema = z.object({
+const base = {
   title: z.string(),
   date: z.coerce.date(),
   url: z.string(),
   description: z.string(),
   image: z.string().optional(),
-});
+};
 
 export const collections = {
-  projects: defineCollection({ loader: glob({ pattern: '**/*.md', base: './src/content/projects' }), schema }),
-  thoughts: defineCollection({ loader: glob({ pattern: '**/*.md', base: './src/content/thoughts' }), schema }),
+  projects: defineCollection({
+    loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
+    schema: z.object(base),
+  }),
+  // Thoughts and interests: long posts, short notes, or links to interesting things.
+  // type: post (default) | note | link. A link entry should set `link` to the external URL.
+  thoughts: defineCollection({
+    loader: glob({ pattern: '**/*.md', base: './src/content/thoughts' }),
+    schema: z.object({
+      ...base,
+      type: z.enum(['post', 'note', 'link']).default('post'),
+      link: z.string().url().optional(),
+      source: z.string().optional(),
+    }),
+  }),
 };
