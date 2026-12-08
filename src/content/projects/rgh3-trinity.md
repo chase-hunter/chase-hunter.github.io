@@ -1,6 +1,6 @@
 ---
 title: "RGH3 on Xbox 360 Trinity consoles"
-date: 2026-12-07
+date: 2026-03-01
 url: /projects/rgh3-trinity/
 description: "Chipless Reset Glitch Hack on Xbox 360 S (Trinity) boards: a Pi Pico as the NAND flasher, two wires, XeLL, Aurora, and a blue ring of light to finish."
 ---

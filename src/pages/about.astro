@@ -1,26 +1,74 @@
 ---
 import Base from '../layouts/Base.astro';
 import CareerClimb from '../components/CareerClimb.astro';
+import SocialIcons from '../components/SocialIcons.astro';
+
+// Each interest is a short paragraph. Edit freely; links are optional.
+const interests = [
+  {
+    title: 'Cars and racing',
+    body: "I've loved cars for as long as I can remember, especially the ones where you can feel the engineering. My daily is a 2023 Civic Type R, which I think is one of the best-engineered cars you can buy, and I follow racing for the same reason: it's engineering under pressure.",
+    link: { href: '/projects/civic-type-r/', label: 'The Type R build log' },
+  },
+  {
+    title: 'Technology and IT',
+    body: "IT is my job, but it started as curiosity about how things connect. I like the puzzle of a network or an identity problem, and the satisfaction of leaving something more reliable than I found it.",
+  },
+  {
+    title: 'Hardware',
+    body: "I like opening things up. I've designed my own split keyboard, soldered RGH3 mods onto Xbox 360 boards, and flashed new firmware onto hardware that was never meant to run it.",
+    link: { href: '/projects/rgh3-trinity/', label: 'RGH3 on Trinity consoles' },
+  },
+  {
+    title: 'Software',
+    body: "Mostly scripting and small tools: automating the boring parts of work, writing utilities to poke at consoles, and running services in my homelab to learn how they really behave.",
+    link: { href: '/thoughts/homelab/', label: 'The homelab' },
+  },
+  {
+    title: 'Gaming',
+    body: "Gaming is where a lot of this started. These days that means everything from big releases to running my own private game servers, which is really just IT with better rewards.",
+  },
+  {
+    title: 'Cycling',
+    body: "Riding is how I clear my head. It's also where the stage profile below comes from.",
+  },
+];
 ---
-<Base title="About" description="About Chase Hunter, IT professional in the Atlanta area.">
+<Base title="About" description="About Chase Hunter: IT professional in Atlanta who loves cars, racing, hardware, software, and gaming.">
   <main class="page page-wide">
     <p class="label">About</p>
     <h1>IT professional by trade,<br /><em>naturally hands-on.</em></h1>
-    <p class="lede">I'm motivated by problem-solving and by interests that encourage exploration, learning, and improvement. Most days that means networks and identity for clients around Atlanta. The rest of the time it's keyboards, a homelab, and long rides. Scroll to ride the route.</p>
+    <p class="lede">I'm Chase, and I'm happiest when I'm figuring out how something works. By day I keep networks and identity running for businesses around Atlanta. The rest of the time it's cars, hardware, code, and games, which turn out to be the same hobby: taking something apart, understanding it, and making it better.</p>
+    <SocialIcons class="about-social" />
+
+    <section class="interests" aria-label="Interests">
+      {interests.map((i) => (
+        <article>
+          <h2>{i.title}</h2>
+          <p>{i.body}</p>
+          {i.link && <a href={i.link.href} class="more">{i.link.label} <span aria-hidden="true">→</span></a>}
+        </article>
+      ))}
+    </section>
+
     <CareerClimb />
+
     <section class="after">
-      <p class="label">Off the clock</p>
-      <ul>
-        <li><a href="/dance/">dance!</a>, a 36-key wireless split keyboard running ZMK</li>
-        <li><a href="/thoughts/homelab/">A Hyper-V homelab</a> with Pi-hole and Cloudflare Zero Trust</li>
-        <li>Road cycling, which is where the stage profile above comes from</li>
-      </ul>
-      <p><a href="/cv.pdf">Resume</a> · <a href="mailto:chasemhunter@gmail.com">Email</a> · <a href="https://www.linkedin.com/in/chase-hunter-b47572235/">LinkedIn</a></p>
+      <p><a href="/cv.pdf" class="btn-pill">Resume</a></p>
     </section>
   </main>
 </Base>
 
 <style>
   h1 em { font-style: normal; color: var(--muted); }
-  .after { max-width: var(--measure); padding-top: 48px; }
+  .page :global(.about-social) { margin-top: 32px; }
+  .interests { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 clamp(32px, 6vw, 96px); margin: clamp(72px, 10vw, 140px) 0 clamp(40px, 6vw, 80px); border-top: 1px solid var(--line); }
+  .interests article { padding: 36px 0; border-bottom: 1px solid var(--line); }
+  .interests h2 { margin: 0 0 12px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 400; letter-spacing: -0.03em; }
+  .interests p { margin: 0; color: var(--muted); max-width: 46ch; }
+  .interests .more { display: inline-block; margin-top: 16px; text-decoration: none; font-size: 0.95rem; }
+  .interests .more span { display: inline-block; transition: transform 0.4s var(--ease-out); }
+  .interests .more:hover span { transform: translateX(5px); }
+  .after { padding-top: 48px; }
+  @media (max-width: 760px) { .interests { grid-template-columns: 1fr; } }
 </style>
