@@ -24,9 +24,9 @@ npm run build    # outputs to dist/
 - `src/components/Gamepad.astro` controller navigation.
 - `src/components/AccessSplash.astro` first-visit access evaluation.
 
-## Posting to Thoughts and Interests
+## Posting to Interests
 
-Add a Markdown file to `src/content/thoughts/`. The `type` field picks the format:
+Add a Markdown file to `src/content/interests/`. Add `tags` (for example `[Cars, Racing]`) to show it under a topic filter, or `draft: true` to hide it. The `type` field picks the format:
 
 - `post` (default): a longer write-up.
 - `note`: a quick thought, a few lines.
@@ -36,7 +36,8 @@ Add a Markdown file to `src/content/thoughts/`. The `type` field picks the forma
 ---
 title: "A great write-up on Xbox 360 boot security"
 date: 2026-12-07
-url: /thoughts/xbox-360-boot-security/
+url: /interests/xbox-360-boot-security/
+tags: [Tech]
 description: "One sentence on why it's worth reading."
 type: link
 link: https://example.com/article

@@ -18,15 +18,29 @@ From about 2022 to 2025, sim racing was one of my main hobbies.
 
 Sim racing changed how I look at motorsport. It's what got me into endurance racing, where strategy, consistency, and car management matter as much as raw pace. It's also what pulled me toward track days and technical driving in general: being smooth, precise, and deliberate with every input.
 
+## The sims
+
+- **iRacing** for structured, competitive online racing.
+- **Assetto Corsa Competizione** for GT racing.
+- **Assetto Corsa**, heavily modded with Content Manager, which is where I spent the most time. Content Manager and the modding community turn the original Assetto Corsa into an endless sandbox of cars, tracks, and visual and physics upgrades.
+
+## Favorite track: the Nordschleife
+
+The Nürburgring Nordschleife is my favorite track by a wide margin. I've driven well over 10,000 real-world miles of it in the sim. At roughly 13 miles a lap, that's a lot of laps, and the Green Hell still finds new ways to surprise you.
+
+## Favorite car: the Porsche 992 Cup
+
+The Porsche 992 GT3 Cup was my favorite car. It's precise, demanding, and honest, and it rewards getting every input right. More on why I love Porsche in [my Porsche post](/interests/porsche/).
+
 ## The rig
 
 <!-- Placeholder: wheelbase, wheel, pedals, cockpit, display or VR, PC, photos. -->
 
 Details and photos to come.
 
-## Sims and series
+## Series and events
 
-<!-- Placeholder: which sims (iRacing, ACC, others), favorite cars and tracks, leagues, endurance events, results. -->
+<!-- Placeholder: leagues, endurance events, results, favorite moments. -->
 
 More to come.
 
