@@ -1,0 +1,227 @@
+---
+// Home page hero: a wind tunnel. Smoke streamlines follow ideal flow around a cylinder,
+// and the cylinder is wherever the cursor is. Hold the mouse button to grow it.
+---
+<section class="wt" aria-label="Interactive wind tunnel">
+  <canvas id="wt-canvas" aria-hidden="true"></canvas>
+
+  <div class="wt-copy">
+    <p class="label">Atlanta, GA / Senior IT Specialist</p>
+    <h1 class="display">Chase<br /><span>Hunter</span></h1>
+    <p class="sub">IT professional by trade, naturally hands-on. I fix networks for a living and build things for fun.</p>
+    <p class="links">
+      <a href="/projects/">Projects</a>
+      <a href="/thoughts/">Thoughts</a>
+      <a href="/about/">About</a>
+      <a href="mailto:chasemhunter@gmail.com">Email</a>
+    </p>
+  </div>
+
+  <p class="wt-hint label" aria-hidden="true">
+    <span class="wt-hint-fine">Wind tunnel. Move to disturb the flow, hold to grow.</span>
+    <span class="wt-hint-touch">Wind tunnel. Tap to place the obstacle.</span>
+  </p>
+</section>
+
+<script>
+  const canvas = document.getElementById('wt-canvas') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const C = { line: '', muted: '', paint: '', fg: '' };
+  function readColors() {
+    const s = getComputedStyle(document.documentElement);
+    C.line = s.getPropertyValue('--line').trim();
+    C.muted = s.getPropertyValue('--muted').trim();
+    C.paint = s.getPropertyValue('--paint-line').trim();
+    C.fg = s.getPropertyValue('--fg').trim();
+  }
+  readColors();
+  document.addEventListener('lookchange', () => { readColors(); dirty = true; });
+
+  let W = 0, H = 0, dpr = 1;
+  let gap = 14, step = 6;
+  let lines: { y0: number; painted: boolean; pts: Float32Array; parts: number[] }[] = [];
+
+  // Obstacle state: position eases toward a target, radius springs toward its rest size.
+  const ob = { x: 0, y: 0, tx: 0, ty: 0, r: 80, tr: 80, vr: 0, base: 80 };
+  let pointerActive = false, pressed = false, lastPointer = 0, dirty = true;
+
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gap = W < 640 ? 12 : 15;
+    step = W < 640 ? 5 : 6;
+    ob.base = Math.max(46, Math.min(130, Math.min(W, H) * 0.11));
+    ob.tr = ob.base;
+    if (!ob.x) { ob.x = ob.tx = W * 0.68; ob.y = ob.ty = H * 0.45; ob.r = ob.base; }
+
+    const cols = Math.ceil(W / step) + 1;
+    lines = [];
+    // Offset by half a gap so no line sits exactly on the stagnation streamline.
+    for (let y = gap / 2; y < H + gap; y += gap) {
+      const i = lines.length;
+      const parts = reduce ? [] : Array.from({ length: 2 }, () => Math.random() * W);
+      lines.push({ y0: y, painted: i % 9 === 4, pts: new Float32Array(cols), parts });
+    }
+    dirty = true;
+  }
+
+  // Ideal flow around a cylinder of radius R: stream function psi = y (1 - R^2 / r^2).
+  // For a far-field offset y0, find the y at horizontal offset dx with psi = y0 (bisection).
+  function solveY(dx: number, y0: number, R: number) {
+    const s = y0 < 0 ? -1 : 1;
+    const a0 = Math.abs(y0);
+    const R2 = R * R, dx2 = dx * dx;
+    let lo = Math.max(a0, Math.sqrt(Math.max(R2 - dx2, 0)) + 1e-3);
+    let hi = a0 + R;
+    if (lo >= hi) return s * lo;
+    for (let i = 0; i < 16; i++) {
+      const m = (lo + hi) / 2;
+      const f = m * (1 - R2 / (dx2 + m * m));
+      if (f < a0) lo = m; else hi = m;
+    }
+    return s * (lo + hi) / 2;
+  }
+
+  function computeLines() {
+    const R = ob.r;
+    for (const L of lines) {
+      const y0 = L.y0 - ob.y;
+      const pts = L.pts;
+      for (let i = 0; i < pts.length; i++) {
+        const dx = i * step - ob.x;
+        // Far from the obstacle the deflection is negligible; skip the solve.
+        pts[i] = Math.abs(dx) > R * 9 && Math.abs(y0) > R ? L.y0 : ob.y + solveY(dx, y0, R);
+      }
+    }
+  }
+
+  // Horizontal flow speed at a point, relative to free stream (u = 1 - R^2 (x^2 - y^2) / r^4).
+  function speedAt(x: number, y: number) {
+    const dx = x - ob.x, dy = y - ob.y;
+    const r2 = dx * dx + dy * dy;
+    if (r2 < ob.r * ob.r) return 0.2;
+    return Math.max(0.15, 1 - (ob.r * ob.r * (dx * dx - dy * dy)) / (r2 * r2));
+  }
+
+  function yAt(L: { pts: Float32Array }, x: number) {
+    const f = Math.min(Math.max(x / step, 0), L.pts.length - 1.001);
+    const i = Math.floor(f);
+    return L.pts[i] + (L.pts[i + 1] - L.pts[i]) * (f - i);
+  }
+
+  let last = performance.now(), visible = true;
+  function frame(now: number) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (!visible) { requestAnimationFrame(frame); return; }
+
+    // Idle drift when nobody is steering.
+    if (!pointerActive || now - lastPointer > 4000) {
+      const t = now / 1000;
+      ob.tx = W * (W < 820 ? 0.5 : 0.66) + Math.sin(t * 0.23) * W * 0.12;
+      ob.ty = H * (W < 820 ? 0.33 : 0.45) + Math.sin(t * 0.31) * H * 0.12;
+    }
+    const prevX = ob.x, prevY = ob.y, prevR = ob.r;
+    const ease = reduce ? 1 : 1 - Math.pow(0.0015, dt);
+    ob.x += (ob.tx - ob.x) * ease;
+    ob.y += (ob.ty - ob.y) * ease;
+    ob.tr = pressed ? ob.base * 1.9 : ob.base;
+    if (reduce) ob.r = ob.tr;
+    else {
+      ob.vr += (ob.tr - ob.r) * 120 * dt;
+      ob.vr *= Math.pow(0.002, dt);
+      ob.r += ob.vr * dt;
+    }
+    const moved = Math.abs(ob.x - prevX) + Math.abs(ob.y - prevY) + Math.abs(ob.r - prevR) > 0.05;
+
+    if (moved || dirty || !reduce) {
+      computeLines();
+      ctx.clearRect(0, 0, W, H);
+
+      // Base streamlines.
+      ctx.lineWidth = 1;
+      for (const L of lines) {
+        ctx.strokeStyle = L.painted ? C.paint : C.line;
+        ctx.globalAlpha = L.painted ? 0.55 : 1;
+        ctx.beginPath();
+        ctx.moveTo(0, L.pts[0]);
+        for (let i = 1; i < L.pts.length; i++) ctx.lineTo(i * step, L.pts[i]);
+        ctx.stroke();
+      }
+
+      // Smoke streaks: speed up around the shoulders of the obstacle, stall at the nose.
+      if (!reduce) {
+        const U = W * 0.22;
+        ctx.lineCap = 'round';
+        for (const L of lines) {
+          for (let k = 0; k < L.parts.length; k++) {
+            let x = L.parts[k];
+            const y = yAt(L, x);
+            const v = speedAt(x, y);
+            x += U * v * dt;
+            if (x > W + 80) x = -80 - Math.random() * W * 0.3;
+            L.parts[k] = x;
+            const len = 26 + 70 * Math.min(v, 2);
+            ctx.strokeStyle = L.painted ? C.paint : C.muted;
+            ctx.lineWidth = L.painted ? 1.6 : 1.2;
+            ctx.globalAlpha = Math.min(1, 0.35 + v * 0.3);
+            ctx.beginPath();
+            const segs = 8;
+            for (let j = 0; j <= segs; j++) {
+              const sx = x - (len * j) / segs;
+              const sy = yAt(L, sx);
+              j === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      dirty = false;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const r = canvas.getBoundingClientRect();
+    ob.tx = e.clientX - r.left; ob.ty = e.clientY - r.top;
+    pointerActive = true; lastPointer = performance.now();
+  });
+  canvas.addEventListener('pointerleave', () => { pointerActive = false; pressed = false; });
+  canvas.addEventListener('pointerdown', (e) => {
+    const r = canvas.getBoundingClientRect();
+    ob.tx = e.clientX - r.left; ob.ty = e.clientY - r.top;
+    pointerActive = true; lastPointer = performance.now();
+    if (e.pointerType !== 'touch') pressed = true;
+  });
+  addEventListener('pointerup', () => { pressed = false; });
+
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
+  addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+</script>
+
+<style>
+  .wt { position: relative; min-height: 100svh; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: crosshair; }
+  .wt-copy { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(36px, 9vh, 88px); max-width: 600px; pointer-events: none; z-index: 1; isolation: isolate; }
+  .wt-copy::before { content: ''; position: absolute; inset: -40px -60px -30px -40px; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 92%, transparent) 55%, transparent); }
+  .wt-copy a { pointer-events: auto; }
+  h1 { font-variation-settings: 'wdth' 125; font-weight: 700; font-size: clamp(3.2rem, 9.5vw, 7.6rem); line-height: 0.9; margin: 14px 0 22px; letter-spacing: -0.03em; text-transform: uppercase; }
+  h1 span { color: var(--paint-line); transition: color 0.35s var(--ease); }
+  .sub { max-width: 42ch; opacity: 0.86; font-size: 1.1rem; margin: 0 0 22px; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px 26px; font-size: 0.78rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.14em; margin: 0; }
+  .links a { color: var(--fg); text-decoration: none; border-bottom: 2px solid var(--paint); padding-bottom: 3px; }
+  .links a:hover { color: var(--paint-text); }
+  .wt-hint { z-index: 1; position: absolute; right: calc(var(--gutter) + 72px); bottom: 26px; margin: 0; pointer-events: none; text-align: right; }
+  .wt-hint-touch { display: none; }
+  @media (hover: none) { .wt-hint-fine { display: none; } .wt-hint-touch { display: inline; } }
+  @media (max-width: 820px) { .wt-hint { left: var(--gutter); right: auto; top: 84px; bottom: auto; text-align: left; } }
+</style>

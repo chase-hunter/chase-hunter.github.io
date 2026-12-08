@@ -15,8 +15,9 @@ npm run build    # outputs to dist/
 ## Where things live
 
 - `src/content/` posts (projects and thoughts). Each post's `url` front matter sets its path.
-- `src/data/network.ts` nodes and copy for the network map on the home page.
-- `src/components/NetworkHero.astro` home page network map.
+- `src/components/WindTunnel.astro` home page wind tunnel hero.
+- `src/data/paints.ts` paint list and the default paint and theme.
+- `src/components/LookInit.astro` / `LookControls.astro` theme and paint system.
 - `src/components/Terminal.astro` PowerShell navigation (press backtick).
 - `src/components/Keyboard.astro` 3D dance! keyboard on the Projects page.
 - `src/components/CareerClimb.astro` stage profile timeline on the About page. Edit `stages` for the copy.
