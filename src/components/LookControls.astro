@@ -16,7 +16,7 @@ const makers = [...new Set(paints.map((p) => p.maker))];
   </button>
 
   <div class="paint-pop" id="paint-pop" role="dialog" aria-label="Choose a paint" hidden>
-    <p class="label">Paint to sample</p>
+    <p class="label">Accent paint</p>
     {makers.map((m) => (
       <div class="paint-group">
         <p class="paint-maker">{m}</p>
@@ -68,28 +68,24 @@ const makers = [...new Set(paints.map((p) => p.maker))];
 </script>
 
 <style>
-  .look { position: relative; display: flex; align-items: center; gap: 6px; }
-  .look-btn { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; background: transparent; border: 1px solid var(--line); color: var(--fg); font: 500 0.72rem/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: border-color 0.2s; }
+  .look { position: relative; display: flex; align-items: center; gap: 8px; }
+  .look-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: transparent; border: 1px solid var(--line); color: var(--fg); cursor: pointer; transition: border-color 0.3s, background-color 0.3s; }
   .look-btn:hover { border-color: var(--fg); }
-  .look-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .look-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .look-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
   .i-moon { display: none; }
   :global([data-theme='light']) .i-sun { display: none; }
   :global([data-theme='light']) .i-moon { display: block; }
-  .swatch { width: 14px; height: 14px; border-radius: 50%; background: var(--paint); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+  .swatch { width: 12px; height: 12px; border-radius: 50%; background: var(--paint); }
 
-  .paint-pop { position: absolute; right: 0; top: calc(100% + 10px); width: min(400px, calc(100vw - 2 * var(--gutter))); background: var(--surface); border: 1px solid var(--line); padding: 18px 18px 14px; z-index: 30; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+  .paint-pop { position: absolute; right: 0; top: calc(100% + 12px); width: min(380px, calc(100vw - 2 * var(--gutter))); background: var(--surface); border-radius: 16px; padding: 20px 18px 16px; z-index: 30; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); }
   .paint-pop[hidden] { display: none; }
-  .paint-pop > .label { margin: 0 0 10px; }
-  .paint-maker { margin: 12px 0 6px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-  .paint-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .paint-opt { display: flex; align-items: center; gap: 10px; padding: 7px 8px; background: none; border: 1px solid transparent; color: var(--fg); font: 400 0.85rem/1.2 var(--sans); text-align: left; cursor: pointer; }
-  .paint-opt:hover { border-color: var(--line); }
-  .paint-opt[aria-pressed='true'] { border-color: var(--fg); }
-  .chip { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35), inset 0 -6px 10px rgba(0, 0, 0, 0.18), inset 0 4px 8px rgba(255, 255, 255, 0.25); }
-  .paint-note { margin: 12px 0 0; font-size: 0.72rem; color: var(--muted); }
-
-  @media (max-width: 720px) {
-    .look-txt { display: none; }
-    .look-btn { padding: 0 8px; }
-  }
+  .paint-pop > .label { margin: 0 0 6px; }
+  .paint-maker { margin: 14px 0 6px; font-size: 0.75rem; color: var(--muted); }
+  .paint-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .paint-opt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: none; border: 0; border-radius: 999px; color: var(--fg); font: 400 0.9rem/1.2 var(--sans); text-align: left; cursor: pointer; transition: background-color 0.2s; }
+  .paint-opt:hover { background: var(--surface-2); }
+  .paint-opt[aria-pressed='true'] { background: var(--surface-2); }
+  .chip { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.25); }
+  .paint-note { margin: 14px 0 0; font-size: 0.75rem; color: var(--muted); }
 </style>

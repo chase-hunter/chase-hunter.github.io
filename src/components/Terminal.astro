@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 const entries = [...(await getCollection('projects')).map((e) => ({ kind: 'project', ...e.data })), ...(await getCollection('thoughts')).map((e) => ({ kind: 'thought', ...e.data }))]
   .map((e) => ({ kind: e.kind, title: e.title, url: e.url, description: e.description, slug: e.url.split('/').filter(Boolean).pop() }));
 ---
-<button type="button" id="ps-toggle" class="ps-toggle" aria-controls="ps" aria-expanded="false">PS&gt;_</button>
+<button type="button" id="ps-toggle" class="ps-toggle" aria-controls="ps" aria-expanded="false" aria-label="Open PowerShell navigation">&gt;_</button>
 
 <div id="ps" class="ps" role="dialog" aria-label="PowerShell navigation" hidden>
   <div class="ps-bar"><span>Windows PowerShell</span><button type="button" id="ps-close" aria-label="Close terminal">esc</button></div>
@@ -149,8 +149,8 @@ const entries = [...(await getCollection('projects')).map((e) => ({ kind: 'proje
 </script>
 
 <style is:global>
-  .ps-toggle { position: fixed; right: var(--gutter); bottom: 18px; z-index: 40; background: var(--surface); color: var(--fg); border: 1px solid var(--line); padding: 8px 12px; font-family: var(--mono); font-size: 0.8rem; cursor: pointer; }
-  .ps-toggle:hover { border-color: var(--fg); }
+  .ps-toggle { position: fixed; right: var(--gutter); bottom: 20px; z-index: 40; width: 44px; height: 44px; border-radius: 50%; background: var(--surface); color: var(--muted); border: 1px solid var(--line); padding: 0; font-family: var(--mono); font-size: 0.7rem; cursor: pointer; transition: color 0.3s, border-color 0.3s; }
+  .ps-toggle:hover { border-color: var(--fg); color: var(--fg); }
   .ps { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 50; width: min(760px, calc(100vw - 2 * var(--gutter))); height: min(420px, 60svh); display: flex; flex-direction: column; background: #012456; border: 1px solid #3b5b8f; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6); font-family: var(--mono); font-size: 0.85rem; color: #eeedf0; }
   .ps[hidden] { display: none; }
   .ps-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #0b1730; color: #9fb4d6; font-size: 0.75rem; }

@@ -1,7 +1,131 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import WindTunnel from '../components/WindTunnel.astro';
+import ParticleSign from '../components/ParticleSign.astro';
+
+const work = [
+  ...(await getCollection('projects')).map((e) => ({ ...e.data, kind: 'Project' })),
+  ...(await getCollection('thoughts')).map((e) => ({ ...e.data, kind: 'Note' })),
+].sort((a, b) => +b.date - +a.date);
 ---
 <Base>
-  <WindTunnel />
+  <section class="hero">
+    <ParticleSign />
+    <div class="hero-meta">
+      <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 8v10H8" /></svg>
+      <p>Senior IT Specialist<br />Atlanta, Georgia</p>
+    </div>
+    <h1 class="display hero-name">Chase Hunter</h1>
+  </section>
+
+  <section class="intro">
+    <p class="intro-big">I keep networks, identity, and the people who depend on them running. Off the clock I build keyboards, tinker in a homelab, and ride.</p>
+    <div class="intro-side">
+      <p>IT professional by trade, naturally hands-on. Motivated by problem-solving and the kind of interests that reward exploration.</p>
+      <a href="/about/" class="btn-round magnetic"><span>About me</span></a>
+    </div>
+  </section>
+
+  <section class="work">
+    <p class="label">Recent work</p>
+    <ul class="work-list">
+      {work.map((w) => (
+        <li>
+          <a href={w.url}>
+            <span class="w-title">{w.title}</span>
+            <span class="w-kind">{w.kind}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div class="work-more"><a href="/projects/" class="btn-pill">All projects</a></div>
+  </section>
+
+  <footer class="contact">
+    <div class="contact-head">
+      <img src="/headshot.jpg" alt="" width="72" height="72" />
+      <h2 class="display">Let's talk</h2>
+    </div>
+    <div class="contact-actions">
+      <a class="btn-pill" href="mailto:chasemhunter@gmail.com">chasemhunter@gmail.com</a>
+      <a class="btn-pill" href="https://www.linkedin.com/in/chase-hunter-b47572235/">LinkedIn</a>
+    </div>
+    <div class="contact-foot">
+      <div><p class="label">Version</p><p>2026 Edition</p></div>
+      <div><p class="label">Local time</p><p id="local-time">Atlanta</p></div>
+      <div class="socials">
+        <p class="label">Elsewhere</p>
+        <p><a href="https://github.com/chase-hunter">GitHub</a><a href="https://www.linkedin.com/in/chase-hunter-b47572235/">LinkedIn</a><a href="/cv.pdf">Resume</a></p>
+      </div>
+    </div>
+  </footer>
 </Base>
+
+<script>
+  // Live Atlanta time in the footer.
+  const el = document.getElementById('local-time')!;
+  const fmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' });
+  const tick = () => (el.textContent = fmt.format(new Date()));
+  tick();
+  setInterval(tick, 15000);
+
+  // Magnetic round button: drifts toward the cursor while hovered.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(hover: hover)').matches) {
+    document.querySelectorAll<HTMLElement>('.magnetic').forEach((b) => {
+      const label = b.querySelector('span');
+      b.addEventListener('pointermove', (e) => {
+        const r = b.getBoundingClientRect();
+        const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+        b.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+        if (label) label.style.transform = `translate(${x * 0.15}px, ${y * 0.15}px)`;
+      });
+      b.addEventListener('pointerleave', () => {
+        b.style.transform = '';
+        if (label) label.style.transform = '';
+      });
+    });
+  }
+</script>
+
+<style>
+  .hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
+  .hero-meta { position: absolute; right: var(--gutter); top: 38%; z-index: 1; pointer-events: none; }
+  .hero-meta p { margin: 18px 0 0; font-size: clamp(1.05rem, 1.6vw, 1.4rem); line-height: 1.35; }
+  .arrow { width: 22px; height: 22px; fill: none; stroke: var(--fg); stroke-width: 1.4; }
+  .hero-name { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 4vh, 48px); margin: 0; z-index: 1; font-size: clamp(3.6rem, 13.5vw, 15rem); white-space: nowrap; pointer-events: none; }
+
+  .intro { display: grid; grid-template-columns: 1.6fr 1fr; gap: clamp(32px, 6vw, 120px); padding: clamp(96px, 14vw, 200px) var(--gutter); max-width: 1400px; margin: 0 auto; }
+  .intro-big { margin: 0; font-size: clamp(1.6rem, 3vw, 2.6rem); line-height: 1.25; letter-spacing: -0.025em; }
+  .intro-side p { margin: 6px 0 48px; color: var(--muted); max-width: 34ch; }
+  .intro-side span { transition: transform 0.5s var(--ease-out); }
+
+  .work { padding: 0 var(--gutter) clamp(96px, 12vw, 180px); max-width: 1400px; margin: 0 auto; }
+  .work-list { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .work-list li { border-bottom: 1px solid var(--line); }
+  .work-list a { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: clamp(28px, 4vw, 52px) clamp(0px, 2vw, 40px); text-decoration: none; transition: opacity 0.4s, padding 0.6s var(--ease-out); }
+  .work-list:hover a { opacity: 0.35; }
+  .work-list a:hover { opacity: 1; padding-left: clamp(12px, 4vw, 72px); }
+  .w-title { font-size: clamp(1.6rem, 4.4vw, 4rem); letter-spacing: -0.035em; line-height: 1.05; }
+  .w-kind { flex: none; color: var(--muted); font-size: 0.95rem; }
+  .work-more { display: flex; justify-content: center; margin-top: 56px; }
+
+  .contact { background: var(--surface); padding: clamp(96px, 12vw, 180px) var(--gutter) 40px; }
+  .contact-head { display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); max-width: 1400px; margin: 0 auto; }
+  .contact-head img { width: clamp(56px, 6vw, 96px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+  .contact-head h2 { margin: 0; font-size: clamp(3rem, 9vw, 8rem); }
+  .contact-actions { display: flex; flex-wrap: wrap; gap: 14px; max-width: 1400px; margin: clamp(40px, 6vw, 80px) auto 0; padding-top: clamp(40px, 6vw, 80px); border-top: 1px solid var(--line); }
+  .contact-foot { display: flex; flex-wrap: wrap; gap: 32px 64px; max-width: 1400px; margin: clamp(80px, 10vw, 140px) auto 0; }
+  .contact-foot p { margin: 0; }
+  .contact-foot .label { margin-bottom: 6px; font-size: 0.75rem; }
+  .socials { margin-left: auto; }
+  .socials p:last-child { display: flex; gap: 22px; }
+  .socials a { text-decoration: none; }
+  .socials a:hover { text-decoration: underline; }
+
+  @media (max-width: 820px) {
+    .hero-name { bottom: 80px; }
+    .hero-meta { top: auto; bottom: calc(80px + 15vw + 28px); left: var(--gutter); right: auto; }
+    .intro { grid-template-columns: 1fr; }
+    .socials { margin-left: 0; }
+  }
+</style>

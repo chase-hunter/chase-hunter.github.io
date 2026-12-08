@@ -1,0 +1,196 @@
+---
+// A slowly turning trefoil knot made of particles that stream along the curve.
+// Particles scatter away from the cursor and drift back. Color follows the paint.
+---
+<canvas id="ps-sign" class="ps-sign" aria-hidden="true"></canvas>
+
+<script>
+  import * as THREE from 'three';
+
+  const canvas = document.getElementById('ps-sign') as HTMLCanvasElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
+  } catch {
+    canvas.remove();
+    throw new Error('WebGL unavailable');
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+  camera.position.set(0, 0, 14);
+
+  const small = innerWidth < 720;
+  const N = small ? 22000 : 48000;
+  const aT = new Float32Array(N);
+  const aOff = new Float32Array(N * 3);
+  const aSeed = new Float32Array(N);
+  const gauss = () => {
+    let u = 0, v = 0;
+    while (!u) u = Math.random();
+    while (!v) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+  for (let i = 0; i < N; i++) {
+    aT[i] = Math.random();
+    // Dense core with a soft halo.
+    const spread = Math.random() < 0.9 ? 0.22 : 0.7;
+    aOff[i * 3] = gauss() * spread;
+    aOff[i * 3 + 1] = gauss() * spread;
+    aOff[i * 3 + 2] = gauss() * spread;
+    aSeed[i] = Math.random();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  geo.setAttribute('aT', new THREE.BufferAttribute(aT, 1));
+  geo.setAttribute('aOff', new THREE.BufferAttribute(aOff, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(aSeed, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 10);
+
+  const uniforms = {
+    uTime: { value: 0 },
+    uMouse: { value: new THREE.Vector2(9, 9) },
+    uForce: { value: 0 },
+    uAspect: { value: 1 },
+    uPx: { value: renderer.getPixelRatio() },
+    uScale: { value: 1 },
+    uPaint: { value: new THREE.Color('#2C82C9') },
+    uFg: { value: new THREE.Color('#ffffff') },
+    uLight: { value: 0 },
+  };
+
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      attribute float aT;
+      attribute vec3 aOff;
+      attribute float aSeed;
+      uniform float uTime, uForce, uAspect, uPx, uScale;
+      uniform vec2 uMouse;
+      varying float vAlpha;
+      varying float vMix;
+
+      vec3 knot(float t) {
+        return vec3(sin(t) + 2.0 * sin(2.0 * t), cos(t) - 2.0 * cos(2.0 * t), -sin(3.0 * t)) * 1.15;
+      }
+
+      void main() {
+        float speed = 0.012 + aSeed * 0.02;
+        float t = fract(aT + uTime * speed) * 6.2831853;
+        vec3 p = knot(t) * uScale;
+        // Tube breathes slowly along the curve.
+        float breathe = 0.75 + 0.25 * sin(t * 3.0 + uTime * 0.6 + aSeed * 6.0);
+        p += aOff * breathe * uScale;
+
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        vec4 clip = projectionMatrix * mv;
+        vec2 ndc = clip.xy / clip.w;
+
+        // Push particles away from the cursor in screen space.
+        vec2 d = (ndc - uMouse) * vec2(uAspect, 1.0);
+        float dist = length(d);
+        float push = uForce * smoothstep(0.42, 0.0, dist) * (0.6 + aSeed * 0.8);
+        mv.xy += normalize(d + 1e-5) * push * 1.6;
+
+        gl_Position = projectionMatrix * mv;
+        float size = (aSeed < 0.04 ? 4.0 : 2.4) * uPx * (13.0 / -mv.z);
+        gl_PointSize = size;
+        vAlpha = smoothstep(20.0, 10.0, -mv.z) * (0.6 + 0.4 * aSeed);
+        vMix = aSeed < 0.18 ? 1.0 : 0.0;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uPaint, uFg;
+      uniform float uLight;
+      varying float vAlpha;
+      varying float vMix;
+      void main() {
+        vec2 c = gl_PointCoord - 0.5;
+        float r = dot(c, c);
+        if (r > 0.25) discard;
+        float soft = smoothstep(0.25, 0.0, r);
+        vec3 col = mix(uPaint, uFg, vMix * (1.0 - uLight));
+        float a = vAlpha * soft * mix(0.9, 0.85, uLight);
+        gl_FragColor = vec4(col, a);
+      }
+    `,
+  });
+
+  const points = new THREE.Points(geo, material);
+  const group = new THREE.Group();
+  group.add(points);
+  group.position.y = 0.7;
+  scene.add(group);
+
+  function readLook() {
+    const css = getComputedStyle(document.documentElement);
+    const light = document.documentElement.dataset.theme === 'light';
+    uniforms.uPaint.value.set(css.getPropertyValue('--paint').trim() || '#2C82C9');
+    uniforms.uFg.value.set(css.getPropertyValue('--fg').trim() || '#ffffff');
+    uniforms.uLight.value = light ? 1 : 0;
+    // Additive glow reads on dark; on white it vanishes, so use normal blending.
+    material.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending;
+    material.needsUpdate = true;
+  }
+  readLook();
+  document.addEventListener('lookchange', readLook);
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    uniforms.uAspect.value = camera.aspect;
+    // Keep the knot a comfortable size at any aspect ratio.
+    uniforms.uScale.value = camera.aspect < 1 ? Math.max(0.55, camera.aspect * 0.95) : 1;
+  }
+
+  const mouse = new THREE.Vector2(9, 9);
+  let force = 0, targetForce = 0, tiltX = 0, tiltY = 0, lastMove = 0;
+  const section = canvas.parentElement!;
+  section.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    targetForce = 1;
+    lastMove = performance.now();
+  });
+  section.addEventListener('pointerleave', () => { targetForce = 0; });
+
+  let visible = true;
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
+
+  const clock = new THREE.Clock();
+  let t = 0;
+  function frame() {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (visible) {
+      if (!reduce) t += dt;
+      if (performance.now() - lastMove > 1400) targetForce = 0;
+      force += (targetForce - force) * Math.min(1, dt * (targetForce > force ? 6 : 1.6));
+      uniforms.uMouse.value.lerp(mouse, Math.min(1, dt * 10));
+      uniforms.uForce.value = reduce ? 0 : force;
+      uniforms.uTime.value = t;
+
+      const ax = uniforms.uMouse.value.x, ay = uniforms.uMouse.value.y;
+      tiltY += ((Math.abs(ax) < 2 ? ax * 0.25 : 0) - tiltY) * Math.min(1, dt * 2);
+      tiltX += ((Math.abs(ay) < 2 ? -ay * 0.18 : 0) - tiltX) * Math.min(1, dt * 2);
+      group.rotation.set(0.35 + tiltX, t * 0.09 + tiltY, t * 0.03);
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+</script>
+
+<style>
+  .ps-sign { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
