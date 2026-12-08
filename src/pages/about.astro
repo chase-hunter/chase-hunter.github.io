@@ -38,10 +38,17 @@ const interests: Interest[] = [
 ---
 <Base title="About" description="About Chase Hunter: IT professional in Atlanta who loves cars, racing, hardware, software, and gaming.">
   <main class="page page-wide">
+    <section class="about-hero">
+      <div class="about-text">
     <p class="label">About</p>
     <h1>IT professional by trade,<br /><em>naturally hands-on.</em></h1>
     <p class="lede">I'm Chase, and I'm happiest when I'm figuring out how something works. By day I keep networks and identity running for businesses around Atlanta. The rest of the time it's cars, hardware, code, and games, which turn out to be the same hobby: taking something apart, understanding it, and making it better.</p>
     <SocialIcons class="about-social" />
+      </div>
+      <figure class="portrait" aria-hidden="true">
+        <img src="/about/portrait.webp" alt="" width="883" height="1400" />
+      </figure>
+    </section>
 
     <section class="interests" aria-label="Interests">
       {interests.map((i) => (
@@ -65,6 +72,21 @@ const interests: Interest[] = [
 <style>
   h1 em { font-style: normal; color: var(--muted); }
   .page :global(.about-social) { margin-top: 32px; }
+  .about-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 64px); }
+  .about-text { position: relative; z-index: 1; }
+  .portrait { margin: -40px calc(-1 * var(--gutter)) -60px -12%; pointer-events: none; }
+  .portrait img { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; opacity: 0.92;
+    /* Grayscale photo with a baked particle-dissolve alpha. Tone it toward the page in each theme. */
+    filter: contrast(0.92) brightness(0.92); }
+  :global([data-theme='light']) .portrait img { filter: contrast(0.95) brightness(1.04); opacity: 0.95; }
+  @media (prefers-reduced-motion: no-preference) {
+    .portrait img { animation: portrait-in 1.6s var(--ease-out) both; }
+    @keyframes portrait-in { from { opacity: 0; transform: translateY(14px); filter: blur(6px) contrast(0.92) brightness(0.92); } }
+  }
+  @media (max-width: 860px) {
+    .about-hero { grid-template-columns: 1fr; }
+    .portrait { order: -1; width: 70%; margin: -40px auto -40px; }
+  }
   .interests { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 clamp(32px, 6vw, 96px); margin: clamp(72px, 10vw, 140px) 0 clamp(40px, 6vw, 80px); border-top: 1px solid var(--line); }
   .interests article { padding: 36px 0; border-bottom: 1px solid var(--line); }
   .interests h2 { margin: 0 0 12px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 400; letter-spacing: -0.03em; }
