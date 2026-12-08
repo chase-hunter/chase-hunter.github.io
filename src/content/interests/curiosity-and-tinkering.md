@@ -3,6 +3,7 @@ title: "Curiosity and tinkering"
 date: 2026-08-26
 url: /thoughts/curiosity-and-tinkering/
 description: "Notes on learning by building, experimenting, and following small questions wherever they lead."
+draft: true
 ---
 ## A small philosophy
 

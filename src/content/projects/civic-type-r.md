@@ -1,11 +1,13 @@
 ---
 title: "2023 Civic Type R"
 date: 2023-12-01
-updated: 2026-07-01
+updated: 2026-07-17
 ongoing: true
 url: /projects/civic-type-r/
 description: "A running build log for my FL5 Civic Type R, and why I think it's peak engineering."
 ---
+
+<figure class="fig-wide"><a href="/projects/civic/front-three-quarter.webp"><img src="/projects/civic/front-three-quarter-sm.webp" width="675" height="900" loading="lazy" alt="White FL5 Civic Type R on silver Volk TE37SL wheels, parked on a tree-lined road" /></a><figcaption>The Type R on TE37SLs.</figcaption></figure>
 
 ## Why this car
 
@@ -23,29 +25,49 @@ The FL5 Civic Type R is the car I'd point to if someone asked what great enginee
 
 And then it does all of that with four doors, a real trunk, and a comfortable ride on the commute.
 
+<div class="figs">
+  <figure><a href="/projects/civic/rear-three-quarter.webp"><img src="/projects/civic/rear-three-quarter-sm.webp" width="675" height="900" loading="lazy" alt="Rear three-quarter view of the white Civic Type R with its rear wing and silver wheels" /></a><figcaption>From the back: the wing, the triple exhaust, and the stance.</figcaption></figure>
+  <figure><a href="/projects/civic/nordschleife-decal.webp"><img src="/projects/civic/nordschleife-decal-sm.webp" width="675" height="900" loading="lazy" alt="Rear quarter of the Civic Type R with a Nordschleife outline decal on the rear window" /></a><figcaption>A Nordschleife decal on the rear glass, a nod to thousands of sim miles there.</figcaption></figure>
+</div>
+
 ## Build log
 
 Newest first. Each entry gets photos and more detail as I add them.
 
 ### PRL intake
 
-*Mid 2026 (exact date to come)*
+*July 17, 2026*
 
 <!-- Placeholder: why PRL, install notes, sound and driving impressions, photos. -->
 
-Added a PRL Motorsports intake. More detail and photos to come.
+Added a PRL Motorsports intake. More detail to come.
+
+<div class="figs">
+  <figure><a href="/projects/civic/intake-install.webp"><img src="/projects/civic/intake-install-sm.webp" width="675" height="900" loading="lazy" alt="Chase leaning into the engine bay of the Civic Type R during the intake install" /></a><figcaption>Install day in the garage.</figcaption></figure>
+  <figure><a href="/projects/civic/intake-installed.webp"><img src="/projects/civic/intake-installed-sm.webp" width="675" height="900" loading="lazy" alt="Civic Type R engine bay with the PRL intake installed" /></a><figcaption>Finished: the PRL intake in place.</figcaption></figure>
+</div>
 
 ### Volk Racing TE37SL in Diamond Silver
 
 *Date to come*
 
-<!-- Placeholder: size and offset, fitment notes, photos. -->
+<!-- Placeholder: fitment notes. -->
 
-These were the hunt of the build. TE37SLs in Diamond Silver are discontinued, so finding a set meant watching listings for over a year. When the right set finally turned up, it was in South Carolina, so I drove down to get them. Fitment details and photos to come.
+These were the hunt of the build. TE37SLs in Diamond Silver are discontinued, so finding a set meant watching listings for over a year. When the right set finally turned up, it was in South Carolina, so I drove down to get them.
+
+- **Wheels:** Volk Racing TE37SL, 18x9.5 +38, Diamond Silver
+- **Tires:** Continental ExtremeContact Sport 02, 275/35R18
+
+Going down to an 18-inch wheel from the stock 19s, with a wider 275 tire, means more sidewall and more rubber on the road.
+
+<div class="figs">
+  <figure><a href="/projects/civic/wheels-pickup.webp"><img src="/projects/civic/wheels-pickup-sm.webp" width="675" height="900" loading="lazy" alt="Chase next to an SUV trunk holding two silver Volk TE37SL wheels" /></a><figcaption>Pickup day in South Carolina, after more than a year of searching.</figcaption></figure>
+  <figure><a href="/projects/civic/wheel-closeup.webp"><img src="/projects/civic/wheel-closeup-sm.webp" width="675" height="900" loading="lazy" alt="Close-up of a silver Volk Racing TE37SL wheel covered in wash foam" /></a><figcaption>Diamond Silver up close, mid-wash.</figcaption></figure>
+</div>
 
 ### Swift springs
 
-*Date to come*
+*January 17, 2025*
 
 <!-- Placeholder: drop amount, ride quality impressions, before and after photos. -->
 

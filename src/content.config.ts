@@ -18,17 +18,23 @@ export const collections = {
       ...base,
       ongoing: z.boolean().default(false),
       updated: z.coerce.date().optional(),
+      // For a finished stretch of time, e.g. 2022 to 2025.
+      until: z.coerce.date().optional(),
     }),
   }),
-  // Thoughts and interests: long posts, short notes, or links to interesting things.
+  // Interests: a blog of things I like. Long posts, short notes, or links.
   // type: post (default) | note | link. A link entry should set `link` to the external URL.
-  thoughts: defineCollection({
-    loader: glob({ pattern: '**/*.md', base: './src/content/thoughts' }),
+  // draft: true keeps an entry out of every list and stops its page from building.
+  interests: defineCollection({
+    loader: glob({ pattern: '**/*.md', base: './src/content/interests' }),
     schema: z.object({
       ...base,
       type: z.enum(['post', 'note', 'link']).default('post'),
       link: z.string().url().optional(),
       source: z.string().optional(),
+      draft: z.boolean().default(false),
+      // Topics shown as filters on the Interests page, e.g. [Cars, Racing].
+      tags: z.array(z.string()).default([]),
     }),
   }),
 };

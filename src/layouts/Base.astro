@@ -5,13 +5,14 @@ import LookControls from '../components/LookControls.astro';
 import Terminal from '../components/Terminal.astro';
 import Gamepad from '../components/Gamepad.astro';
 import AccessSplash from '../components/AccessSplash.astro';
+import { SHOW_INTERESTS } from '../data/site';
 interface Props { title?: string; description?: string; }
 const { title, description = 'Chase Hunter. IT professional, tinkerer, builder.' } = Astro.props;
 const full = title ? `${title} | Chase Hunter` : 'Chase Hunter';
 const path = Astro.url.pathname;
 const nav = [
   { href: '/projects/', label: 'Projects' },
-  { href: '/thoughts/', label: 'Thoughts' },
+  ...(SHOW_INTERESTS ? [{ href: '/interests/', label: 'Interests' }] : []),
   { href: '/about/', label: 'About' },
 ];
 ---
