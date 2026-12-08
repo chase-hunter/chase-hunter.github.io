@@ -15,11 +15,11 @@
   --fg: #F2F2F0;
   --muted: #8E9196;
 
-  --paint: #C8102E;
-  --paint-ink: #FFFFFF;
-  --paint-line: #E2475D;
-  --paint-text: #EC6F80;
-  --paint-soft: #2D0F15;
+  --paint: #2C82C9;
+  --paint-ink: #0B0C0E;
+  --paint-line: #2C82C9;
+  --paint-text: #2C82C9;
+  --paint-soft: #0F1D29;
 
   --sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;

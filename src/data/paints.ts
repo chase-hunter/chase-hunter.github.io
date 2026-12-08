@@ -16,5 +16,5 @@ export const paints: Paint[] = [
   { id: 'british-racing-green', name: 'British Racing Green', maker: 'Heritage', hex: '#1F4D3A' },
 ];
 
-export const DEFAULT_PAINT = 'guards-red';
+export const DEFAULT_PAINT = 'laguna-seca-blue';
 export const DEFAULT_THEME = 'dark';
