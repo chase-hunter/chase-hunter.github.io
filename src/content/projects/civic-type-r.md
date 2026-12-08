@@ -1,7 +1,7 @@
 ---
 title: "2023 Civic Type R"
 date: 2023-12-01
-updated: 2026-07-01
+updated: 2026-07-17
 ongoing: true
 url: /projects/civic-type-r/
 description: "A running build log for my FL5 Civic Type R, and why I think it's peak engineering."
@@ -29,7 +29,7 @@ Newest first. Each entry gets photos and more detail as I add them.
 
 ### PRL intake
 
-*Mid 2026 (exact date to come)*
+*July 17, 2026*
 
 <!-- Placeholder: why PRL, install notes, sound and driving impressions, photos. -->
 
@@ -39,13 +39,18 @@ Added a PRL Motorsports intake. More detail and photos to come.
 
 *Date to come*
 
-<!-- Placeholder: size and offset, fitment notes, photos. -->
+<!-- Placeholder: fitment notes, photos. -->
 
-These were the hunt of the build. TE37SLs in Diamond Silver are discontinued, so finding a set meant watching listings for over a year. When the right set finally turned up, it was in South Carolina, so I drove down to get them. Fitment details and photos to come.
+These were the hunt of the build. TE37SLs in Diamond Silver are discontinued, so finding a set meant watching listings for over a year. When the right set finally turned up, it was in South Carolina, so I drove down to get them.
+
+- **Wheels:** Volk Racing TE37SL, 18x9.5 +38, Diamond Silver
+- **Tires:** Continental ExtremeContact Sport 02, 275/35R18
+
+Going down to an 18-inch wheel from the stock 19s, with a wider 275 tire, means more sidewall and more rubber on the road.
 
 ### Swift springs
 
-*Date to come*
+*January 17, 2025*
 
 <!-- Placeholder: drop amount, ride quality impressions, before and after photos. -->
 

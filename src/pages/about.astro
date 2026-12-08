@@ -3,12 +3,14 @@ import Base from '../layouts/Base.astro';
 import CareerClimb from '../components/CareerClimb.astro';
 import SocialIcons from '../components/SocialIcons.astro';
 
-// Each interest is a short paragraph. Edit freely; links are optional.
-const interests = [
+// Each interest is a short paragraph. Edit freely; link and link2 are optional.
+type Interest = { title: string; body: string; link?: { href: string; label: string }; link2?: { href: string; label: string } };
+const interests: Interest[] = [
   {
     title: 'Cars and racing',
-    body: "I've loved cars for as long as I can remember, especially the ones where you can feel the engineering. My daily is a 2023 Civic Type R, which I think is one of the best-engineered cars you can buy, and I follow racing for the same reason: it's engineering under pressure.",
+    body: "I'm a big Formula 1 fan, and F1 is what got me into sim racing. Sim racing then led me to endurance racing, track days, and technical driving in general. My daily is a 2023 Civic Type R, which I think is one of the best-engineered cars you can buy.",
     link: { href: '/projects/civic-type-r/', label: 'The Type R build log' },
+    link2: { href: '/projects/sim-racing/', label: 'Sim racing' },
   },
   {
     title: 'Technology and IT',
@@ -47,6 +49,7 @@ const interests = [
           <h2>{i.title}</h2>
           <p>{i.body}</p>
           {i.link && <a href={i.link.href} class="more">{i.link.label} <span aria-hidden="true">→</span></a>}
+          {i.link2 && <a href={i.link2.href} class="more more-2">{i.link2.label} <span aria-hidden="true">→</span></a>}
         </article>
       ))}
     </section>
@@ -67,6 +70,7 @@ const interests = [
   .interests h2 { margin: 0 0 12px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 400; letter-spacing: -0.03em; }
   .interests p { margin: 0; color: var(--muted); max-width: 46ch; }
   .interests .more { display: inline-block; margin-top: 16px; text-decoration: none; font-size: 0.95rem; }
+  .interests .more-2 { margin-left: 24px; }
   .interests .more span { display: inline-block; transition: transform 0.4s var(--ease-out); }
   .interests .more:hover span { transform: translateX(5px); }
   .after { padding-top: 48px; }

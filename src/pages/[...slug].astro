@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import { SHOW_THOUGHTS } from '../data/site';
 
 export async function getStaticPaths() {
   const entries = [...(await getCollection('projects')), ...(await getCollection('thoughts'))];
@@ -11,10 +12,11 @@ export async function getStaticPaths() {
 }
 const { entry } = Astro.props;
 const { Content } = await render(entry);
-const data = entry.data as typeof entry.data & { type?: string; link?: string; source?: string; ongoing?: boolean; updated?: Date };
+const data = entry.data as typeof entry.data & { type?: string; link?: string; source?: string; ongoing?: boolean; updated?: Date; until?: Date };
 const fmtLong = (x: Date) => x.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const d = data.ongoing ? `${fmtLong(data.date)} to present` : fmtLong(data.date);
-const section = entry.collection === 'projects' ? { href: '/projects/', label: 'Projects' } : { href: '/thoughts/', label: 'Thoughts and Interests' };
+const yr = (x: Date) => x.getUTCFullYear();
+const d = data.ongoing ? `${fmtLong(data.date)} to present` : data.until ? `${yr(data.date)} to ${yr(data.until)}` : fmtLong(data.date);
+const section = entry.collection === 'projects' ? { href: '/projects/', label: 'Projects' } : !SHOW_THOUGHTS ? { href: '/', label: 'Home' } : { href: '/thoughts/', label: 'Thoughts and Interests' };
 ---
 <Base title={data.title} description={data.description}>
   <article class="page post">

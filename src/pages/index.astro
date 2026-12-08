@@ -3,10 +3,11 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ParticleSign from '../components/ParticleSign.astro';
 import SocialIcons from '../components/SocialIcons.astro';
+import { SHOW_THOUGHTS } from '../data/site';
 
 const work = [
-  ...(await getCollection('projects')).map((e) => ({ ...e.data, date: e.data.updated ?? e.data.date, kind: e.data.ongoing ? 'Ongoing' : 'Project' })),
-  ...(await getCollection('thoughts')).filter((e) => e.data.type === 'post').map((e) => ({ ...e.data, kind: 'Post' })),
+  ...(await getCollection('projects')).map((e) => ({ ...e.data, date: e.data.updated ?? e.data.until ?? e.data.date, kind: e.data.ongoing ? 'Ongoing' : 'Project' })),
+  ...(await getCollection('thoughts')).filter((e) => SHOW_THOUGHTS && e.data.type === 'post').map((e) => ({ ...e.data, kind: 'Post' })),
 ].sort((a, b) => +b.date - +a.date).slice(0, 5);
 ---
 <Base>

@@ -18,6 +18,8 @@ export const collections = {
       ...base,
       ongoing: z.boolean().default(false),
       updated: z.coerce.date().optional(),
+      // For a finished stretch of time, e.g. 2022 to 2025.
+      until: z.coerce.date().optional(),
     }),
   }),
   // Thoughts and interests: long posts, short notes, or links to interesting things.
