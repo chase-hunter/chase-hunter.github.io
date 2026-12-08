@@ -95,8 +95,8 @@
         // Push particles away from the cursor in screen space.
         vec2 d = (ndc - uMouse) * vec2(uAspect, 1.0);
         float dist = length(d);
-        float push = uForce * smoothstep(0.17, 0.0, dist) * (0.6 + aSeed * 0.8);
-        mv.xy += normalize(d + 1e-5) * push * 0.75;
+        float push = uForce * smoothstep(0.055, 0.0, dist) * (0.6 + aSeed * 0.8);
+        mv.xy += normalize(d + 1e-5) * push * 0.22;
 
         gl_Position = projectionMatrix * mv;
         float size = (aSeed < 0.04 ? 4.0 : 2.4) * uPx * (13.0 / -mv.z);
@@ -160,7 +160,19 @@
     targetForce = 1;
     lastMove = performance.now();
   });
-  section.addEventListener('pointerleave', () => { targetForce = 0; });
+  section.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') targetForce = 0; });
+  // Touch: follow the finger, even while the page scrolls.
+  const touchAt = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (!t) return;
+    const r = canvas.getBoundingClientRect();
+    mouse.set(((t.clientX - r.left) / r.width) * 2 - 1, -((t.clientY - r.top) / r.height) * 2 + 1);
+    targetForce = 1;
+    lastMove = performance.now();
+  };
+  section.addEventListener('touchstart', touchAt, { passive: true });
+  section.addEventListener('touchmove', touchAt, { passive: true });
+  section.addEventListener('touchend', () => { lastMove = performance.now() - 900; }, { passive: true });
 
   let visible = true;
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
@@ -173,7 +185,7 @@
       if (!reduce) t += dt;
       if (performance.now() - lastMove > 1400) targetForce = 0;
       force += (targetForce - force) * Math.min(1, dt * (targetForce > force ? 6 : 1.6));
-      uniforms.uMouse.value.lerp(mouse, Math.min(1, dt * 10));
+      uniforms.uMouse.value.lerp(mouse, Math.min(1, dt * 24));
       uniforms.uForce.value = reduce ? 0 : force;
       uniforms.uTime.value = t;
 
