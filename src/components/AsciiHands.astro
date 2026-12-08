@@ -1,0 +1,322 @@
+---
+// Home hero. Two hands drawn in characters (sampled from an ASCII render of
+// Michelangelo's Creation of Adam, public domain) reach toward each other, touch,
+// then every character streams into a rotating DNA double helix, and back again.
+// Pointer or touch scatters the characters, horizontal movement spins the helix,
+// and a click or tap skips to the next beat.
+---
+<canvas id="ascii-hands" class="ascii-hands" aria-hidden="true"></canvas>
+
+<script>
+  import data from '../data/hands.json';
+
+  const canvas = document.getElementById('ascii-hands') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  const section = canvas.parentElement!;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const { cols, rows, pts } = data as { cols: number; rows: number; pts: number[][] };
+  const N = pts.length;
+  const RAMP = ' .:-=+*#%@';
+  const SCRAMBLE = '01+*:<>/';
+
+  // Timeline, in seconds.
+  const SHIFT = 12; // cells each hand travels toward the center
+  const APPROACH_AT = 0.7, APPROACH_LEN = 2.4;
+  const TOUCH_AT = APPROACH_AT + APPROACH_LEN;
+  const MORPH_AT = TOUCH_AT + 0.25, MORPH_LEN = 1.9, MORPH_SPREAD = 1.5;
+  const RETURN_AT = 15.5;
+  const CYCLE = RETURN_AT + MORPH_LEN + MORPH_SPREAD + 0.4;
+
+  // DNA shape, in cell units (one unit = one cell width).
+  const R = 20, F = 200, TILT = 0.03;
+  const ROW_H = 5 / 3; // a cell is 3px wide and 5px tall in the source
+
+  // Per particle data.
+  const hx = new Float32Array(N), hy = new Float32Array(N);
+  const lum = new Uint8Array(N), side = new Int8Array(N);
+  const seed = new Float32Array(N), seed2 = new Float32Array(N);
+  const kind = new Uint8Array(N); // 0 strand A, 1 strand B, 2 rung
+  const uPos = new Float32Array(N); // position along the helix, 0..1
+  const delay = new Float32Array(N);
+  const ox = new Float32Array(N), oy = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
+
+  const GAP_CENTER = 127; // column where the two index fingers point
+  for (let i = 0; i < N; i++) {
+    const [c, r, l] = pts[i];
+    hx[i] = c + 0.5 - GAP_CENTER;
+    hy[i] = (r + 0.5 - rows / 2) * ROW_H;
+    lum[i] = l;
+    side[i] = hx[i] < 0 ? -1 : 1;
+    seed[i] = Math.random();
+    seed2[i] = Math.random();
+  }
+  // Rank by x so each character travels mostly sideways into the helix.
+  const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => hx[a] + seed[a] * 3 - (hx[b] + seed[b] * 3));
+  let maxD = 0;
+  for (let rk = 0; rk < N; rk++) {
+    const i = order[rk];
+    uPos[i] = (rk + 0.5) / N;
+    const f = (seed2[i] * 7.31) % 1;
+    kind[i] = f < 0.36 ? 0 : f < 0.72 ? 1 : 2;
+    maxD = Math.max(maxD, Math.hypot(hx[i], hy[i] * 0.6));
+  }
+  for (let i = 0; i < N; i++) delay[i] = (Math.hypot(hx[i], hy[i] * 0.6) / maxD) * MORPH_SPREAD;
+
+  // Layout.
+  let W = 0, H = 0, dpr = 1, cw = 5, ch = 7.5, cx = 0, cy = 0, L = 170, turns = 4.5, sigma = 100;
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = canvas.clientWidth;
+    H = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    cw = Math.min(Math.max((W * 0.8) / cols, 3), (H * 0.72) / (rows * ROW_H));
+    ch = cw * ROW_H;
+    cx = W / 2;
+    cy = H * 0.44;
+    L = Math.min(225, (W / cw) * 0.9);
+    turns = L / 50;
+    sigma = Math.max(70, Math.min(140, Math.min(W, H) * 0.14));
+    if (reduce) draw(TOUCH_AT, 0);
+  }
+
+  // Colors follow the theme and the paint.
+  let fg = '#ffffff', paint = '#2C82C9', rgb = [44, 130, 201];
+  function readLook() {
+    const css = getComputedStyle(document.documentElement);
+    fg = css.getPropertyValue('--fg').trim() || '#ffffff';
+    paint = css.getPropertyValue('--paint-text').trim() || css.getPropertyValue('--paint').trim() || '#2C82C9';
+    const m = /^#([0-9a-f]{6})$/i.exec(paint);
+    if (m) rgb = [0, 2, 4].map((o) => parseInt(m[1].slice(o, o + 2), 16));
+    if (reduce) draw(TOUCH_AT, 0);
+  }
+
+  const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+  // Pointer.
+  let mx = -9999, my = -9999, push = 0, pushTarget = 0, lastMove = 0, lastX = 0;
+  let spin = 0, phase = 0;
+  function pointAt(clientX: number, clientY: number) {
+    const r = canvas.getBoundingClientRect();
+    mx = clientX - r.left;
+    my = clientY - r.top;
+    pushTarget = 1;
+    lastMove = performance.now();
+    spin = Math.max(-5, Math.min(5, spin + (clientX - lastX) * 0.012));
+    lastX = clientX;
+  }
+  section.addEventListener('pointermove', (e) => pointAt(e.clientX, e.clientY));
+  section.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') pushTarget = 0; });
+  const touchAt = (e: TouchEvent) => { const t = e.touches[0]; if (t) pointAt(t.clientX, t.clientY); };
+  section.addEventListener('touchstart', touchAt, { passive: true });
+  section.addEventListener('touchmove', touchAt, { passive: true });
+  section.addEventListener('touchend', () => { lastMove = performance.now() - 900; }, { passive: true });
+
+  // Click or tap skips ahead to the next beat.
+  let target = -1;
+  section.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a,button')) return;
+    if (T < TOUCH_AT) target = TOUCH_AT + 0.1;
+    else if (T < RETURN_AT) target = RETURN_AT;
+    else target = CYCLE;
+  });
+
+  // Sparks when the fingertips meet.
+  type Spark = { x: number; y: number; vx: number; vy: number; life: number; ch: string };
+  let sparks: Spark[] = [];
+  let flash = 0, touched = false;
+  function burst() {
+    const px = cx, py = cy + ROW_H * cw;
+    for (let i = 0; i < 70; i++) {
+      const a = Math.random() * Math.PI * 2, s = (40 + Math.random() * 240) * (cw / 5);
+      sparks.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, life: 0.6 + Math.random() * 0.9, ch: '+*.:'[(Math.random() * 4) | 0] });
+    }
+    flash = 1;
+  }
+
+  // Draw one frame at timeline position T.
+  const X = new Float32Array(N), Y = new Float32Array(N), B = new Int16Array(N), C = new Uint8Array(N);
+  const LEVELS = 6, CLASSES = 3;
+  function draw(t: number, time: number) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const approach = t < RETURN_AT ? ease((t - APPROACH_AT) / APPROACH_LEN) : 0;
+    const shift = SHIFT * approach;
+    const mouseOn = push > 0.01;
+    const intro = reduce ? 1 : clamp01(time / 0.9);
+
+    for (let i = 0; i < N; i++) {
+      // Morph progress for this character.
+      let k: number;
+      if (t < MORPH_AT) k = 0;
+      else if (t < RETURN_AT) k = ease((t - MORPH_AT - delay[i]) / MORPH_LEN);
+      else k = 1 - ease((t - RETURN_AT - delay[i]) / MORPH_LEN);
+
+      // Hand pose.
+      const bob = Math.sin(time * 0.9 + side[i]) * 0.5;
+      const hpx = hx[i] + side[i] * -shift;
+      const hpy = hy[i] + bob;
+      let x = hpx, y = hpy;
+      let level = lum[i] / 9;
+      let a = 0.3 + 0.7 * level;
+      let idx = lum[i];
+      let cls = 0;
+
+      if (k > 0) {
+        // DNA pose.
+        const rung = kind[i] === 2;
+        let u = uPos[i];
+        if (rung) { const n = Math.round(turns * 9); u = Math.round(u * n) / n; }
+        const th = u * turns * Math.PI * 2 + phase + (kind[i] === 1 ? Math.PI : 0);
+        const s = rung ? (seed[i] * 2 - 1) : 1 + (seed2[i] - 0.5) * 0.12;
+        const dx = (u - 0.5) * L;
+        const dy0 = R * s * Math.sin(th), z = R * s * Math.cos(th);
+        const sc = F / (F - z);
+        const px = dx * sc, py0 = dy0 * sc;
+        const dxr = px * Math.cos(TILT) - py0 * Math.sin(TILT);
+        const dyr = px * Math.sin(TILT) + py0 * Math.cos(TILT);
+        const d = Math.max(-1, Math.min(1, z / R));
+        const da = rung ? 0.18 + 0.4 * (d * 0.5 + 0.5) : 0.25 + 0.75 * (d * 0.5 + 0.5);
+        const di = Math.max(2, Math.min(9, Math.round(3 + (d + 1) * 3)));
+        x = hpx + (dxr - hpx) * k;
+        y = hpy + (dyr - hpy) * k;
+        a = a + (da - a) * k;
+        if (k > 0.5) cls = rung ? 2 : kind[i];
+        if (k >= 0.96) idx = rung ? Math.min(di, 6) : di;
+        else if (k > 0.04) idx = -1 - ((((i * 2654435761) >>> 0) + Math.floor(time * 12)) % SCRAMBLE.length);
+      }
+
+      let px = cx + x * cw + ox[i];
+      let py = cy + y * cw + oy[i];
+
+      // Characters near the pointer light up.
+      if (mouseOn) {
+        const ddx = px - mx, ddy = py - my;
+        const near = Math.exp(-(ddx * ddx + ddy * ddy) / (2 * sigma * sigma * 0.5));
+        if (near > 0.05) { a = Math.min(1, a + near * 0.5); if (idx >= 0) idx = Math.min(9, idx + Math.round(near * 3)); }
+      }
+
+      X[i] = px;
+      Y[i] = py;
+      C[i] = cls;
+      const lv = Math.max(0, Math.min(LEVELS - 1, Math.round(a * intro * (LEVELS - 1))));
+      B[i] = (cls * LEVELS + lv) * 32 + (idx >= 0 ? idx : 10 + (-idx - 1));
+    }
+
+    // Glow where the fingers met.
+    if (flash > 0.01 && rgb) {
+      const gx = cx, gy = cy + ROW_H * cw, gr = 18 * cw;
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${0.55 * flash})`);
+      g.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+    }
+
+    // Batched by class and alpha so state changes stay cheap.
+    ctx.font = `${Math.round(ch * 0.95)}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let cls = 0; cls < CLASSES; cls++) {
+      ctx.fillStyle = cls === 1 ? paint : fg;
+      for (let lv = 0; lv < LEVELS; lv++) {
+        const base = (cls * LEVELS + lv) * 32;
+        const alpha = (lv / (LEVELS - 1)) * (cls === 2 ? 0.8 : 1);
+        if (alpha < 0.04) continue;
+        ctx.globalAlpha = alpha;
+        for (let i = 0; i < N; i++) {
+          const b = B[i];
+          if (b < base || b >= base + 32) continue;
+          const c = b - base;
+          const chr = c < 10 ? RAMP[c] : SCRAMBLE[c - 10];
+          if (chr === ' ') continue;
+          ctx.fillText(chr, X[i], Y[i]);
+        }
+      }
+    }
+
+    // Sparks.
+    ctx.fillStyle = paint;
+    for (const s of sparks) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, s.life));
+      ctx.fillText(s.ch, s.x, s.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let visible = true;
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
+
+  let T = 0, time = 0, last = performance.now();
+  function frame(now: number) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (visible) {
+      time += dt;
+      // Skipping ahead runs the timeline fast until it reaches the next beat.
+      const speed = target >= 0 ? 4 : 1;
+      T += dt * speed;
+      if (target >= 0 && T >= target) { T = target; target = -1; }
+      if (T >= CYCLE) { T -= CYCLE; touched = false; }
+      if (!touched && T >= TOUCH_AT && T < MORPH_AT + 0.5) { touched = true; burst(); }
+
+      // Pointer force and the spring that brings characters home.
+      if (performance.now() - lastMove > 1400) pushTarget = 0;
+      push += (pushTarget - push) * Math.min(1, dt * (pushTarget > push ? 6 : 1.6));
+      const K = 14, D = 5;
+      const sg2 = 2 * sigma * sigma;
+      for (let i = 0; i < N; i++) {
+        let fx = -K * ox[i] - D * vx[i];
+        let fy = -K * oy[i] - D * vy[i];
+        if (push > 0.01) {
+          // Same soft Gaussian scatter as before: big, with no visible edge.
+          const px = cx + ox[i], py = cy + oy[i];
+          const dx = (X[i] || px) - mx, dy = (Y[i] || py) - my;
+          const fall = Math.exp(-(dx * dx + dy * dy) / sg2);
+          if (fall > 0.002) {
+            const dist = Math.hypot(dx, dy) + 1e-3;
+            const amt = push * fall * (0.25 + seed[i] * 1.75) * K * sigma * 1.1;
+            const sw = Math.sin(seed[i] * 47 + time * 1.4);
+            fx += (dx / dist) * amt * (1 + 0.35 * sw) + (-dy / dist) * amt * 0.7 * sw;
+            fy += (dy / dist) * amt * (1 + 0.35 * sw) + (dx / dist) * amt * 0.7 * sw;
+          }
+        }
+        vx[i] += fx * dt;
+        vy[i] += fy * dt;
+        ox[i] += vx[i] * dt;
+        oy[i] += vy[i] * dt;
+      }
+
+      // The helix keeps turning; moving the pointer sideways spins it faster.
+      spin += (0.55 - spin) * Math.min(1, dt * 0.8);
+      phase += spin * dt;
+
+      for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.96; s.vy *= 0.96; s.life -= dt; }
+      sparks = sparks.filter((s) => s.life > 0);
+      flash = Math.max(0, flash - dt * 1.1);
+
+      draw(T, time);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', resize);
+  document.addEventListener('lookchange', readLook);
+  readLook();
+  resize();
+  if (!reduce) {
+    // Characters arrive from a loose cloud on first load.
+    for (let i = 0; i < N; i++) {
+      ox[i] = (Math.random() - 0.5) * W * 0.9;
+      oy[i] = (Math.random() - 0.5) * H * 0.9;
+    }
+    requestAnimationFrame(frame);
+  }
+</script>
+
+<style>
+  .ascii-hands { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>

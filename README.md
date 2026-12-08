@@ -15,7 +15,7 @@ npm run build    # outputs to dist/
 ## Where things live
 
 - `src/content/` posts (projects and thoughts). Each post's `url` front matter sets its path.
-- `src/components/ParticleSign.astro` home page particle knot hero.
+- `src/components/AsciiHands.astro` home page hero: ASCII hands that touch and become a rotating DNA helix (data in `src/data/hands.json`).
 - `src/data/paints.ts` paint list and the default paint and theme.
 - `src/components/LookInit.astro` / `LookControls.astro` theme and paint system.
 - `src/components/Terminal.astro` PowerShell navigation (press backtick).

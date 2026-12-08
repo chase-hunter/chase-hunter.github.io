@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import ParticleSign from '../components/ParticleSign.astro';
+import AsciiHands from '../components/AsciiHands.astro';
 import SocialIcons from '../components/SocialIcons.astro';
 import { SHOW_INTERESTS } from '../data/site';
 
@@ -12,7 +12,7 @@ const work = [
 ---
 <Base>
   <section class="hero">
-    <ParticleSign />
+    <AsciiHands />
     <div class="hero-meta">
       <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 8v10H8" /></svg>
       <p>Senior IT Specialist<br />Atlanta, Georgia</p>
@@ -92,7 +92,7 @@ const work = [
 
 <style>
   .hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; }
-  .hero-meta { position: absolute; right: var(--gutter); top: 34%; z-index: 2; }
+  .hero-meta { position: absolute; right: var(--gutter); top: 104px; z-index: 2; }
   .hero-meta :global(.hero-social) { margin-top: 24px; }
   .hero-meta p { margin: 18px 0 0; font-size: clamp(1.05rem, 1.6vw, 1.4rem); line-height: 1.35; }
   .arrow { width: 22px; height: 22px; fill: none; stroke: var(--fg); stroke-width: 1.4; }
