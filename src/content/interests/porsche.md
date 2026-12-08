@@ -6,9 +6,11 @@ description: "Why Porsche, and the 911 in particular, is the brand I keep coming
 tags: [Cars, Racing]
 ---
 
-<!-- Placeholder: expand in Chase's own words. Photos to come. -->
+<!-- Placeholder: expand in Chase's own words. -->
 
 Porsche is the brand I keep coming back to. A lot of carmakers build fast cars, but Porsche has spent decades refining the same basic idea, the rear-engined 911, until it shouldn't work as well as it does and somehow keeps getting better. That kind of patient, iterative engineering is exactly what I love.
+
+<figure class="fig-land"><a href="/interests/porsche/gt2rs.webp"><img src="/interests/porsche/gt2rs-sm.webp" width="900" height="675" loading="lazy" alt="Chase giving a thumbs up next to a Porsche 911 GT2 RS in a color-shifting Urban Bamboo Chromaflair paint" /></a><figcaption>With a GT2 RS in Paint to Sample Urban Bamboo Chromaflair, a color-shifting finish that changes with every angle.</figcaption></figure>
 
 ## Built by racing
 
@@ -20,4 +22,4 @@ The 992 GT3 Cup was my favorite car across years of sim racing. It's a pure race
 
 ## More to come
 
-Favorite models, cars I've seen in person, and photos.
+Favorite models, more cars I've seen in person, and more photos.

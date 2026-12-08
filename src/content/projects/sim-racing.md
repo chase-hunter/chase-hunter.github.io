@@ -14,6 +14,8 @@ I've been a big Formula 1 fan for years, and F1 is what pulled me into sim racin
 
 From about 2022 to 2025, sim racing was one of my main hobbies.
 
+<figure class="fig-wide"><a href="/projects/sim-racing/f1-garage.webp"><img src="/projects/sim-racing/f1-garage-sm.webp" width="675" height="900" loading="lazy" alt="Chase standing outside Charles Leclerc's Ferrari garage at a Formula 1 race" /></a><figcaption>Outside Charles Leclerc's Ferrari garage at a Formula 1 race.</figcaption></figure>
+
 ## Where it led
 
 Sim racing changed how I look at motorsport. It's what got me into endurance racing, where strategy, consistency, and car management matter as much as raw pace. It's also what pulled me toward track days and technical driving in general: being smooth, precise, and deliberate with every input.
