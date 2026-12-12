@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import CareerClimb from '../components/CareerClimb.astro';
+import AsciiPortrait from '../components/AsciiPortrait.astro';
 import SocialIcons from '../components/SocialIcons.astro';
 
 // Each interest is a short paragraph. Edit freely; link and link2 are optional.
@@ -42,7 +43,7 @@ const interests: Interest[] = [
     <SocialIcons class="about-social" />
       </div>
       <figure class="portrait" aria-hidden="true">
-        <img src="/about/portrait-bedd9464.webp" alt="" width="720" height="1400" />
+        <AsciiPortrait src="/about/portrait-cutout-e8a7b37e.webp" width={721} height={1400} />
       </figure>
     </section>
 
@@ -71,14 +72,6 @@ const interests: Interest[] = [
   .about-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 64px); }
   .about-text { position: relative; z-index: 1; }
   .portrait { margin: -40px calc(-1 * var(--gutter)) -60px -12%; pointer-events: none; }
-  .portrait img { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; opacity: 0.92;
-    /* Grayscale photo with a baked particle-dissolve alpha. Tone it toward the page in each theme. */
-    filter: contrast(0.92) brightness(0.92); }
-  :global([data-theme='light']) .portrait img { filter: contrast(0.95) brightness(1.04); opacity: 0.95; }
-  @media (prefers-reduced-motion: no-preference) {
-    .portrait img { animation: portrait-in 1.6s var(--ease-out) both; }
-    @keyframes portrait-in { from { opacity: 0; transform: translateY(14px); filter: blur(6px) contrast(0.92) brightness(0.92); } }
-  }
   @media (max-width: 860px) {
     .about-hero { grid-template-columns: 1fr; }
     .portrait { order: -1; width: 70%; margin: -40px auto -40px; }
