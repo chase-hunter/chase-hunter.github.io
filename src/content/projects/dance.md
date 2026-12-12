@@ -30,6 +30,75 @@ dance! is derived from [temper](https://github.com/raeedcho/temper) by raeedcho,
 
 The board was designed in KiCad, and the design files are in the hardware repo.
 
+<figure class="fig-land"><a href="/projects/dance/3d-raytraced.webp"><img src="/projects/dance/3d-raytraced-sm.webp" width="820" height="568" loading="lazy" alt="Raytraced 3D render of the dance! PCB in black with gold pads and white silkscreen, showing 18 switch footprints, the nice!nano footprint and a dancing figure in the silkscreen" /></a><figcaption>A raytraced render of the finished board in the KiCad 3D viewer.</figcaption></figure>
+
+## Designing the PCB
+
+The board started from the temper layout and was reworked in KiCad 7: a column stagger tuned to my fingers, a Corne-style thumb arc, and a silkscreen that's unmistakably mine. Here's how it fits together, layer by layer.
+
+### One board, both halves
+
+The most important decision was making the PCB **reversible**. The same board, flipped over, builds either half, so there is one design to get right and one order to place. The front is labeled `LEFT! <-` and the back `RIGHT! ->`, so it's always clear which side is up during assembly.
+
+Reversibility touches every part of the layout:
+
+- **Switch sockets.** Each of the 18 switch positions uses a reversible Kailh PG1350 (Choc) hot-swap socket footprint, with pads on both faces so the socket can be soldered to whichever side faces down.
+- **Diodes.** The diode footprint accepts either a surface-mount or a through-hole part.
+- **Controller.** The nice!nano footprint has rows of solder jumpers beside it. Bridging the jumpers on one side or the other routes the controller's pins correctly whichever way the board is facing.
+- **Everything else.** The power switch, reset button, battery pads and nice!view header are all reversible footprints too.
+
+<div class="figs figs-natural">
+  <figure><a href="/projects/dance/pcb-front-silk.webp"><img src="/projects/dance/pcb-front-silk-sm.webp" width="820" height="636" loading="lazy" alt="KiCad front assembly view of the dance! PCB showing switch outlines SW1 to SW18, the nice!nano and nice!view outlines, LEFT label and a dancing figure in silkscreen" /></a><figcaption>The front: the left half, with the dancing figure and the controller outline.</figcaption></figure>
+  <figure><a href="/projects/dance/pcb-back-silk.webp"><img src="/projects/dance/pcb-back-silk-sm.webp" width="820" height="629" loading="lazy" alt="KiCad back assembly view of the dance! PCB, flipped, showing the same switch positions mirrored with a RIGHT label" /></a><figcaption>The back, flipped: the same board read as the right half.</figcaption></figure>
+</div>
+
+### Placement
+
+Placing 18 switches and 18 diodes by hand to a precise stagger is slow and error-prone, so I used the [kbplacer](https://github.com/adamws/kicad-kbplacer) plugin for KiCad, which positions switches and diodes from a keyboard layout and keeps their spacing exact. The thumb keys sit on their own angles, fanning out from the bottom of the board, and the nice!nano sits upright in the top corner next to the inner column, with the battery pads between its pin rows and the power switch and reset button just below it.
+
+Seven mounting holes, labeled h1 to h7 on the silkscreen, sit in the gaps between switches.
+
+### Routing
+
+The keys are wired as a matrix: each half scans 4 rows and 5 columns, with one diode per switch so pressing several keys at once is read correctly. The pad labels in the close-ups (`row0` to `row3`, `col0` to `col4`) are those matrix lines.
+
+It's a two-layer, 1.6 mm board, and every one of its 768 track segments is 0.25 mm wide. The columns run mostly vertically on the front copper and the rows mostly horizontally on the back, with 117 vias stitching the two layers together where a trace has to cross. In total it ties together 566 pads across 42 nets.
+
+<figure class="fig-land"><a href="/projects/dance/pcb-routing-front.webp"><img src="/projects/dance/pcb-routing-front-sm.webp" width="820" height="636" loading="lazy" alt="Front copper routing of the dance! PCB in red, with column traces running vertically between switch footprints" /></a><figcaption>Front copper: the columns, running mostly vertically.</figcaption></figure>
+
+<figure class="fig-land"><a href="/projects/dance/pcb-routing-back.webp"><img src="/projects/dance/pcb-routing-back-sm.webp" width="820" height="636" loading="lazy" alt="Back copper routing of the dance! PCB in blue, with row traces running horizontally across the board" /></a><figcaption>Back copper: the rows, running mostly horizontally.</figcaption></figure>
+
+Both layers are then filled with a ground pour, which gives every signal a solid return path and leaves very little bare board.
+
+<div class="figs figs-natural">
+  <figure><a href="/projects/dance/pcb-front-copper.webp"><img src="/projects/dance/pcb-front-copper-sm.webp" width="820" height="636" loading="lazy" alt="The dance! PCB with the front copper layer active, showing a red ground pour filling the board around switches and traces" /></a><figcaption>Front copper with the ground pour.</figcaption></figure>
+  <figure><a href="/projects/dance/pcb-back-copper.webp"><img src="/projects/dance/pcb-back-copper-sm.webp" width="820" height="636" loading="lazy" alt="The dance! PCB with the back copper layer active, showing a blue ground pour around the row traces" /></a><figcaption>Back copper with the ground pour.</figcaption></figure>
+</div>
+
+### Up close
+
+<div class="figs figs-natural">
+  <figure><a href="/projects/dance/pcb-controller.webp"><img src="/projects/dance/pcb-controller-sm.webp" width="739" height="1039" loading="lazy" alt="Close-up of the nice!nano footprint in KiCad with numbered pins, reversible solder jumpers, the nice!view header, power switch and reset button" /></a><figcaption>The controller area: nice!nano pins, the reversing jumpers, the nice!view header, power switch and reset.</figcaption></figure>
+  <figure><a href="/projects/dance/pcb-switch.webp"><img src="/projects/dance/pcb-switch-sm.webp" width="634" height="634" loading="lazy" alt="Close-up of several switch footprints in KiCad with hot-swap socket pads, diodes labeled row and col, and a mounting hole labeled h7" /></a><figcaption>Switch footprints: hot-swap socket pads, the diode for each switch, and a mounting hole.</figcaption></figure>
+</div>
+
+### Silkscreen
+
+A keyboard you build yourself should look like yours. The silkscreen carries a dancing figure surrounded by sparkles, the `dance!` name with my handle, and a small credit tucked under the controller: "dance! v1 design by chase hunter", with a second, smaller dancer beside it. The nice!nano and nice!view outlines and battery polarity are printed right on the board, so it's easy to assemble without the files open.
+
+### In 3D
+
+KiCad's 3D viewer makes a good last check before ordering: it shows the board as it will come back from the fab, which makes it easy to catch silkscreen overlapping a pad, a hole in the wrong spot, or text that's too small to print.
+
+<div class="figs figs-natural">
+  <figure><a href="/projects/dance/3d-top.webp"><img src="/projects/dance/3d-top-sm.webp" width="820" height="649" loading="lazy" alt="Top-down 3D view of the dance! PCB in black with gold pads" /></a><figcaption>From the top: the left half.</figcaption></figure>
+  <figure><a href="/projects/dance/3d-bottom.webp"><img src="/projects/dance/3d-bottom-sm.webp" width="820" height="634" loading="lazy" alt="Bottom 3D view of the dance! PCB showing the RIGHT label and mirrored silkscreen" /></a><figcaption>From the bottom: the right half.</figcaption></figure>
+</div>
+
+<figure class="fig-land"><a href="/projects/dance/3d-low-angle.webp"><img src="/projects/dance/3d-low-angle-sm.webp" width="820" height="543" loading="lazy" alt="Low-angle raytraced 3D view across the dance! PCB showing the thumb cluster in the foreground" /></a><figcaption>A low angle across the thumb cluster.</figcaption></figure>
+
+Once it checked out, I exported the Gerbers and drill files for fabrication. The repo still holds the KiCad backups from the final weekend of layout work in November 2023, a small record of how many passes it took to get right.
+
 ## A custom ZMK shield
 
 [ZMK](https://zmk.dev) is open-source keyboard firmware built on the Zephyr RTOS, designed for wireless boards. ZMK supports popular keyboards out of the box. A custom board like dance! needs its own **shield**: a definition that tells ZMK how the hardware is wired.
