@@ -2,7 +2,7 @@
 // Home hero. A field of characters that keeps changing what it is:
 // two hands (sampled from an ASCII render of Michelangelo's Creation of Adam, public
 // domain) reach and touch, flow into a rotating DNA helix, bloom into a flower, open
-// as an eye that follows the cursor, then return to the hands.
+// as three server racks with blinking lights, then return to the hands.
 // Pointer or touch scatters the characters, sideways movement spins the helix,
 // and a click or tap skips ahead.
 ---
@@ -10,7 +10,6 @@
 
 <script>
   import data from '../data/hands.json';
-  import eye from '../data/eye.json';
 
   const canvas = document.getElementById('ascii-hands') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
@@ -22,14 +21,14 @@
   const RAMP = ' .:-=+*#%@';
 
   // Shapes, in the order they appear.
-  const HANDS = 0, DNA = 1, FLOWER = 2, EYES = 3, SHAPES = 4;
+  const HANDS = 0, DNA = 1, FLOWER = 2, RACK = 3, SHAPES = 4;
 
   // Timeline, in seconds.
   const SHIFT = 12; // cells each hand travels toward the center
   const APPROACH_AT = 0.7, APPROACH_LEN = 2.4;
   const TOUCH_AT = APPROACH_AT + APPROACH_LEN;
   const MORPH_LEN = 3.6, SPREAD = 1.6, MORPH_TOTAL = MORPH_LEN + SPREAD;
-  // Start of each morph: hands>DNA, DNA>flower, flower>eyes, eyes>hands.
+  // Start of each morph: hands>DNA, DNA>flower, flower>racks, racks>hands.
   const MSTART = [TOUCH_AT + 0.1, 13.5, 23.5, 34];
   const CYCLE = MSTART[3] + MORPH_TOTAL + 0.4;
 
@@ -73,11 +72,12 @@
     const d = Math.hypot(hx[i], hy[i] * 0.6) / maxD;
     dly[0][i] = d * SPREAD; // hands > helix: ripples out from the touch
     dly[1][i] = Math.abs(uPos[i] - 0.5) * 2 * SPREAD; // helix > flower: center out
-    dly[2][i] = seed[i] * SPREAD; // flower > eyes: a shimmer
-    dly[3][i] = (1 - d) * SPREAD; // eyes > hands: edges first
+    dly[2][i] = seed[i] * SPREAD; // flower > racks: a shimmer
+    dly[3][i] = (1 - d) * SPREAD; // racks > hands: edges first
   }
 
   // Layout.
+  let rackFit = 1;
   let W = 0, H = 0, dpr = 1, cw = 5, ch = 7.5, cx = 0, cy = 0, L = 170, turns = 4.5, sigma = 100;
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -92,6 +92,7 @@
     L = Math.min(225, (W / cw) * 0.9);
     turns = L / 50;
     sigma = Math.max(70, Math.min(140, Math.min(W, H) * 0.14));
+    rackFit = Math.min(1, ((W / cw) * 0.92) / 156);
     if (reduce) draw(TOUCH_AT, 0);
   }
 
@@ -127,7 +128,7 @@
 
   // Pointer.
   let mx = -9999, my = -9999, push = 0, pushTarget = 0, lastMove = 0, lastX = 0;
-  let spin = 0, phase = 0, gazeX = 0, gazeY = 0;
+  let spin = 0, phase = 0;
   function pointAt(clientX: number, clientY: number) {
     const r = canvas.getBoundingClientRect();
     mx = clientX - r.left;
@@ -274,35 +275,94 @@
     oY = y;
   }
 
-  // One large eye, sampled from an ASCII render of an eye. The iris follows the
-  // pointer and the lids close toward the middle when it blinks. f opens the eye.
-  const EYE_S = 0.95, EYE_Y = -4;
-  const ePts = eye.pts as number[][];
-  const eyeSlot = new Uint16Array(N);
-  {
-    // Match by x rank on both sides, so characters travel mostly sideways.
-    const eOrder = ePts.map((_, j) => j).sort((a, b) => ePts[a][0] - ePts[b][0]);
-    for (let i = 0; i < N; i++) eyeSlot[i] = eOrder[Math.min(ePts.length - 1, Math.floor(uPos[i] * ePts.length))];
+  // Three server racks, drawn in code: rails, servers with drive bays, a switch with
+  // flickering port lights, patch panels, a storage shelf and a UPS. LEDs blink.
+  const RACK_Y = -4;
+  type RackPt = { x: number; y: number; i: number; a: number; m: number; led: number; pr: number };
+  function buildRack(): RackPt[] {
+    const out: RackPt[] = [];
+    const RH = ROW_H; // vertical step between character rows
+    const add = (x: number, row: number, i: number, a: number, pr: number, m = 0, led = 0) => out.push({ x, y: row * RH, i, a, m, led, pr });
+    const W = 44;
+    const racks = [
+      { x0: -76, units: ['patch', 'switch', 'blank', 's1', 's1', 's1', 's2', 's2', 'blank', 's1', 's1', 'storage', 'ups'] },
+      { x0: -22, units: ['switch', 'patch', 'patch', 's1', 's1', 's2', 'blank', 's1', 's1', 's1', 'storage', 'blank', 'ups'] },
+      { x0: 32, units: ['patch', 'switch', 's2', 's2', 's1', 's1', 'blank', 'storage', 's1', 's1', 's1', 'ups'] },
+    ];
+    const H = { s1: 3, s2: 5, storage: 7, ups: 5, switch: 3, patch: 3, blank: 3 } as Record<string, number>;
+    for (const r of racks) {
+      const x0 = r.x0;
+      let row = 1.4;
+      for (const u of r.units) {
+        for (let x = x0 + 4; x <= x0 + W - 4; x += 2) add(x, row, 2, 0.3, 3);
+        const c1 = row + 1;
+        if (u === 'switch') {
+          for (let k = 0; k < 14; k++) add(x0 + 6 + k * 2.2, c1, 5, 0.75, 1, 1, 5 + (k % 5) * 1.3);
+          add(x0 + W - 6, c1, 9, 1, 1, 1, 1.2);
+        } else if (u === 'patch') {
+          for (let k = 0; k < 16; k++) add(x0 + 6 + k * 2.1, c1, 6, 0.6, 2);
+        } else if (u === 'blank') {
+          for (let x = x0 + 7; x <= x0 + W - 7; x += 3) add(x, c1, 1, 0.3, 3);
+        } else if (u === 's1') {
+          for (let k = 0; k < 4; k++) for (let q = 0; q < 3; q++) add(x0 + 5 + k * 4.4 + q, c1, 4, 0.7, 1);
+          for (let x = x0 + 24; x <= x0 + W - 11; x += 1.5) add(x, c1, 2, 0.4, 2);
+          add(x0 + W - 8, c1, 9, 1, 1, 1, 0.7); add(x0 + W - 5.5, c1, 9, 1, 1, 1, 2.3);
+        } else if (u === 's2') {
+          for (let rr = 0; rr < 3; rr++) for (let k = 0; k < 6; k++) for (let q = 0; q < 3; q++) add(x0 + 5 + k * 4.3 + q, c1 + rr, 7, 0.8, 1);
+          add(x0 + W - 7, c1, 9, 1, 1, 1, 0.9); add(x0 + W - 7, c1 + 2, 9, 1, 1, 1, 3.1);
+          for (let x = x0 + 32; x <= x0 + W - 10; x += 1.5) add(x, c1 + 1, 2, 0.4, 2);
+        } else if (u === 'storage') {
+          for (let rr = 0; rr < 5; rr++) for (let k = 0; k < 6; k++) {
+            for (let q = 0; q < 3; q++) add(x0 + 5 + k * 5.6 + q, c1 + rr, 8, 0.75, 1);
+            add(x0 + 5 + k * 5.6 + 3.7, c1 + rr, 9, 1, 1, 1, 0.4 + ((k * 7 + rr * 3) % 10) * 0.3);
+          }
+        } else if (u === 'ups') {
+          for (let k = 0; k < 16; k++) add(x0 + 6 + k * 1.6, c1 + 1, k < 13 ? 8 : 1, 0.85, 1, k < 13 ? 0.5 : 0);
+          for (let x = x0 + 6; x <= x0 + W - 6; x += 1.5) { add(x, c1, 2, 0.45, 2); add(x, c1 + 2, 2, 0.45, 2); }
+          add(x0 + W - 6, c1 + 1, 9, 1, 1, 1, 0.25);
+        }
+        row += H[u];
+      }
+      for (let rr = 0; rr <= row; rr += 1) { add(x0, rr, 6, 0.8, 1); add(x0 + W, rr, 6, 0.8, 1); add(x0 + 2, rr, 2, 0.4, 2); add(x0 + W - 2, rr, 2, 0.4, 2); }
+      for (let x = x0; x <= x0 + W; x += 1.2) { add(x, 0, 7, 0.9, 1); add(x, row + 0.6, 7, 0.9, 1); }
+      for (const fx of [x0 + 3, x0 + W - 3]) { add(fx, row + 1.6, 7, 0.7, 1); add(fx + 1.2, row + 1.6, 7, 0.7, 1); }
+    }
+    const ys = out.map((p) => p.y), mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+    out.forEach((p) => (p.y -= mid));
+    return out;
   }
-  let blink = 0;
-  function poseEyes(i: number, f: number) {
-    const [c, r, l, iris] = ePts[eyeSlot[i]];
-    const open = Math.max(0.04, f * (1 - blink));
-    let x = (c - eye.cx) * EYE_S;
-    let y = (r - eye.cy) * ROW_H * EYE_S;
-    if (iris) { x += gazeX * 7; y += gazeY * 3.5; }
-    oX = x;
-    oY = EYE_Y + y * open;
-    oI = l;
-    oA = (0.3 + 0.7 * (l / 9)) * (0.4 + 0.6 * f);
-    oM = iris ? 0.75 : 0;
+  const rackAll = buildRack();
+  // Fit the rack to the particle count: keep the important parts first.
+  const rackSel: RackPt[] = [];
+  {
+    const byPr = [...rackAll].sort((a, b) => a.pr - b.pr || a.x - b.x);
+    if (byPr.length >= N) rackSel.push(...byPr.slice(0, N));
+    else { rackSel.push(...byPr); let k = 0; while (rackSel.length < N) { rackSel.push(byPr[k % byPr.length]); k += 3; } }
+    rackSel.sort((a, b) => a.x - b.x);
+  }
+  const rackOf = new Uint16Array(N);
+  for (let i = 0; i < N; i++) rackOf[i] = Math.min(N - 1, Math.floor(uPos[i] * N));
+  let rackTime = 0;
+  function poseRack(i: number, f: number) {
+    const p = rackSel[rackOf[i]];
+    const s = (0.6 + 0.4 * f) * rackFit;
+    oX = p.x * s;
+    oY = RACK_Y + p.y * (0.25 + 0.75 * f) * rackFit;
+    oI = p.i;
+    let a = p.a;
+    if (p.led) {
+      const on = ((rackTime * p.led + seed[i] * 0.3) % 1) < 0.55;
+      a = on ? 1 : 0.18;
+    }
+    oA = a * (0.4 + 0.6 * f);
+    oM = p.m;
   }
 
   function pose(shape: number, i: number, f: number, shift: number, time: number) {
     if (shape === HANDS) poseHands(i, f, shift, time);
     else if (shape === DNA) poseDNA(i, f);
     else if (shape === FLOWER) poseFlower(i, f, time);
-    else poseEyes(i, f);
+    else poseRack(i, f);
   }
 
   // Draw one frame at timeline position t.
@@ -450,14 +510,8 @@
       spin += (0.55 - spin) * Math.min(1, dt * 0.8);
       phase += spin * dt;
 
-      // The eye looks at the pointer, wander when it is idle, and blink now and then.
-      const idle = performance.now() - lastMove > 2500;
-      const tgx = idle ? Math.sin(time * 0.45) * 0.7 : clamp((mx - cx) / (W * 0.35), -1, 1);
-      const tgy = idle ? Math.sin(time * 0.31 + 1) * 0.35 : clamp((my - cy) / (H * 0.3), -1, 1);
-      gazeX += (tgx - gazeX) * Math.min(1, dt * 5);
-      gazeY += (tgy - gazeY) * Math.min(1, dt * 5);
-      const bp = time % 4.6;
-      blink = bp < 0.2 ? Math.sin((bp / 0.2) * Math.PI) : 0;
+      // The rack lights keep their own time.
+      rackTime += dt;
 
       for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.96; s.vy *= 0.96; s.life -= dt; }
       sparks = sparks.filter((s) => s.life > 0);
