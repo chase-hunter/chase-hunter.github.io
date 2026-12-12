@@ -72,6 +72,11 @@ const section = entry.collection === 'projects' ? { href: '/projects/', label: '
   .post .plates figcaption strong { font-weight: 500; color: var(--fg); letter-spacing: 0.04em; }
   @media (min-width: 1100px) { .post:has(.plates) { max-width: calc(980px + 2 * var(--gutter)); } }
   @media (max-width: 760px) { .post .plates { grid-template-columns: 1fr 1fr; } }
+  .post table { width: 100%; border-collapse: collapse; margin: 32px 0; font-size: 0.92em; line-height: 1.45; }
+  .post th { text-align: left; font-weight: 400; color: var(--muted); padding: 0 16px 10px 0; border-bottom: 1px solid var(--line); }
+  .post td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line-2); }
+  .post td:first-child { white-space: nowrap; }
+  @media (max-width: 560px) { .post table { font-size: 0.85em; } .post th, .post td { padding-right: 10px; } }
 
   .lightbox { max-width: min(92vw, 1100px); max-height: 94vh; padding: 0; border: 0; background: transparent; color: #fff; overflow: visible; }
   .lightbox::backdrop { background: rgba(10, 11, 12, 0.92); }
