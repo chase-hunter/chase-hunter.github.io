@@ -1,7 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import { SHOW_INTERESTS } from '../data/site';
-const entries = [...(await getCollection('projects')).map((e) => ({ kind: 'project', ...e.data })), ...(SHOW_INTERESTS ? await getCollection('interests', (e) => !e.data.draft) : []).map((e) => ({ kind: 'interest', ...e.data }))]
+const entries = (await getCollection('projects')).map((e) => ({ kind: 'project', ...e.data }))
   .map((e) => ({ kind: e.kind, title: e.title, url: e.url, description: e.description, slug: e.url.split('/').filter(Boolean).pop() }));
 ---
 <button type="button" id="ps-toggle" class="ps-toggle" aria-controls="ps" aria-expanded="false" aria-label="Open PowerShell navigation">&gt;_</button>
@@ -15,7 +14,7 @@ const entries = [...(await getCollection('projects')).map((e) => ({ kind: 'proje
   </form>
 </div>
 
-<script define:vars={{ entries, SHOW_INTERESTS }}>
+<script define:vars={{ entries }}>
   const $ = (id) => document.getElementById(id);
   const box = $('ps'), out = $('ps-out'), input = $('ps-in'), toggle = $('ps-toggle');
   const history = []; let hi = 0; let booted = false;
@@ -24,9 +23,8 @@ const entries = [...(await getCollection('projects')).map((e) => ({ kind: 'proje
     'Get-Help': 'List available commands',
     'Get-Command': 'Alias of Get-Help',
     'Get-Projects': 'List projects',
-    'Get-Interests': 'List interest posts',
     'Open-Item': 'Open a project or post by name, e.g. Open-Item dance',
-    'Set-Location': SHOW_INTERESTS ? 'Go to a section: home, projects, interests, about' : 'Go to a section: home, projects, about',
+    'Set-Location': 'Go to a section: home, projects, about',
     'Get-Resume': 'Open the resume PDF',
     'Get-Contact': 'Show contact links',
     'Connect-MgGraph': 'Authenticate to the site',
@@ -36,7 +34,6 @@ const entries = [...(await getCollection('projects')).map((e) => ({ kind: 'proje
     'Clear-Host': 'Clear the screen',
     'Exit': 'Close the terminal',
   };
-  if (!SHOW_INTERESTS) delete commands['Get-Interests'];
   const names = Object.keys(commands);
 
   function print(text, cls = '') {
@@ -68,14 +65,13 @@ const entries = [...(await getCollection('projects')).map((e) => ({ kind: 'proje
       case 'Get-Help': case 'Get-Command':
         names.forEach((n) => print(n.padEnd(18) + commands[n])); break;
       case 'Get-Projects': list('project'); break;
-      case 'Get-Interests': list('interest'); break;
       case 'Open-Item': {
         if (!arg) { print('Open-Item : Missing argument. Try: Open-Item dance', 'err'); break; }
         const hit = entries.find((e) => e.slug === arg) || entries.find((e) => e.slug.includes(arg));
         hit ? go(hit.url) : print(`Open-Item : Cannot find '${arg}'. Run Get-Projects.`, 'err'); break;
       }
       case 'Set-Location': {
-        const map = { home: '/', '~': '/', projects: '/projects/', about: '/about/', ...(SHOW_INTERESTS ? { interests: '/interests/' } : {}) };
+        const map = { home: '/', '~': '/', projects: '/projects/', about: '/about/' };
         map[arg] ? go(map[arg]) : print(`Set-Location : Cannot find path '${arg}'. Try home, projects, or about.`, 'err'); break;
       }
       case 'Get-Resume': go('/cv.pdf'); break;

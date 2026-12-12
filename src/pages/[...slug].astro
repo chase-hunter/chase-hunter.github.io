@@ -1,10 +1,9 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import { SHOW_INTERESTS } from '../data/site';
 
 export async function getStaticPaths() {
-  const entries = [...(await getCollection('projects')), ...(await getCollection('interests', (e) => !e.data.draft))];
+  const entries = await getCollection('projects');
   return entries.map((entry) => ({
     params: { slug: entry.data.url.replace(/^\/|\/$/g, '') },
     props: { entry },
@@ -16,7 +15,7 @@ const data = entry.data as typeof entry.data & { type?: string; link?: string; s
 const fmtLong = (x: Date) => x.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const yr = (x: Date) => x.getUTCFullYear();
 const d = data.ongoing ? `${fmtLong(data.date)} to present` : data.until ? `${yr(data.date)} to ${yr(data.until)}` : fmtLong(data.date);
-const section = entry.collection === 'projects' ? { href: '/projects/', label: 'Projects' } : !SHOW_INTERESTS ? { href: '/', label: 'Home' } : { href: '/interests/', label: 'Interests' };
+const section = { href: '/projects/', label: 'Projects' };
 ---
 <Base title={data.title} description={data.description}>
   <article class="page post">
@@ -69,11 +68,6 @@ const section = entry.collection === 'projects' ? { href: '/projects/', label: '
   .post figure a:hover img { transform: scale(1.03); }
   .post figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
   @media (max-width: 560px) { .post .figs { grid-template-columns: 1fr; } }
-  .post .plates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 16px; margin: 40px 0; }
-  .post .plates img { aspect-ratio: 3 / 4; object-fit: cover; }
-  .post .plates figcaption strong { font-weight: 500; color: var(--fg); letter-spacing: 0.04em; }
-  @media (min-width: 1100px) { .post:has(.plates) { max-width: calc(980px + 2 * var(--gutter)); } }
-  @media (max-width: 760px) { .post .plates { grid-template-columns: 1fr 1fr; } }
   .post table { width: 100%; border-collapse: collapse; margin: 32px 0; font-size: 0.92em; line-height: 1.45; }
   .post th { text-align: left; font-weight: 400; color: var(--muted); padding: 0 16px 10px 0; border-bottom: 1px solid var(--line); }
   .post td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line-2); }
