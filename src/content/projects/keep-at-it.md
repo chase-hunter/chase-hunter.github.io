@@ -15,7 +15,7 @@ keep at it is a small, calm grind game for iPhone. You walk a stick figure aroun
 
 The style is deliberately minimal: thin ink lines on paper, soft muted color, lowercase text everywhere, and no clutter on screen. It is built with SwiftUI for the menus and SpriteKit for the world, and it needs iOS 17.
 
-<!-- Screenshot to add: the world, zoomed to normal, with the figure chopping a tree and the timing rings visible. -->
+<figure class="fig-phone"><a href="/projects/keep-at-it/chopping.webp"><img src="/projects/keep-at-it/chopping-sm.webp" width="540" height="1173" loading="lazy" alt="The stick figure chopping a birch near town, with the timing rings around the tree and +1 birch floating up" /></a><figcaption>Chopping a birch on the edge of town. Tap again as the outer ring lands on the inner one.</figcaption></figure>
 
 ## The core loop
 
@@ -40,7 +40,7 @@ The skills feed each other on purpose. Woodcutting provides the fuel and tool ha
 
 Every skill levels from 1 to 99 on its own xp curve, and new levels unlock new trees, rocks, fish and recipes. There are 8 trees, 8 ores and gems, 9 fish, 7 bars and 9 cooked dishes in the game right now.
 
-<!-- Screenshot to add: the skills tab, showing levels and the next unlock for each skill. -->
+<figure class="fig-phone"><a href="/projects/keep-at-it/skills.webp"><img src="/projects/keep-at-it/skills-sm.webp" width="540" height="1173" loading="lazy" alt="The skills tab listing woodcutting, mining, smithing, fishing and cooking with their levels, current tools and next unlocks" /></a><figcaption>The skills tab: each skill's level, xp to the next one, the tool in use and what unlocks next.</figcaption></figure>
 
 ## Timing hits
 
@@ -65,7 +65,7 @@ The bag works the same way. It starts at 30 items and grows through six sizes up
 
 You start with nothing. You can't chop or mine with bare hands, so the first stop is the shop in town, which hands over a free starter kit.
 
-<!-- Screenshot to add: the bag tab with the tool slots on top and gathered items below. -->
+<figure class="fig-phone"><a href="/projects/keep-at-it/bag.webp"><img src="/projects/keep-at-it/bag-sm.webp" width="540" height="1173" loading="lazy" alt="The bag tab with five tool slots on top and gathered logs, ore, a bronze bar and fish in the item slots below" /></a><figcaption>The bag: tools in their own slots on top, everything gathered below.</figcaption></figure>
 
 ## The market
 
@@ -73,7 +73,7 @@ Prices aren't fixed. Every item drifts on its own slow wave, roughly 25% either 
 
 So there's a light strategy layer. Sell a full bag of one thing at once and the last few go cheap. Spread your sales out, or hold something until its price climbs back, and you earn more.
 
-<!-- Screenshot to add: the market sheet with prices and rising or falling markers. -->
+<figure class="fig-phone"><a href="/projects/keep-at-it/market.webp"><img src="/projects/keep-at-it/market-sm.webp" width="540" height="1173" loading="lazy" alt="The market sheet listing items with prices per unit, rising or falling arrows, and sell buttons" /></a><figcaption>The market, with each price drifting up or down.</figcaption></figure>
 
 ## Food and burning
 
@@ -87,13 +87,16 @@ Leave the app mid-task and it keeps working for up to an hour. When you come bac
 
 ## The world
 
-The map is a meadow around a large lake with coves and points, a wooden pier out to a deck for deep-water fish, a forest, a quarry, and a small town with the shop and the market. Dirt paths wander between them. Tapping somewhere walks the figure there, routing around the lake instead of through it.
+The map is a meadow around a large lake with coves and points, a wooden pier out to a deck for deep-water fish, a forest, a quarry, and a small town with the shop and the market. Further out there are smaller ponds with their own fish, caves ringed by rarer ore, and five small camps, each with a trader, a fire and a furnace, so you can sell, cook and smelt without walking all the way back to town. Dirt paths wander between them. Tapping somewhere walks the figure there, routing around the water instead of through it.
 
 It's meant to feel lived in: cloud shadows drift across the grass, birds fly over, rabbits hop about, ducks paddle on the lake, and fireflies come out at night. There's ambient birdsong and water lapping at the shore, soft footsteps with little puffs of dust, and a mini map pinned to the corner.
 
 You can pinch or use buttons to zoom from a close-up all the way out to the whole map at once.
 
-<!-- Screenshot to add: the whole map zoomed out, ideally one light and one dark. -->
+<div class="figs figs-natural">
+  <figure><a href="/projects/keep-at-it/map-light.webp"><img src="/projects/keep-at-it/map-light-sm.webp" width="900" height="808" loading="lazy" alt="The whole map zoomed out in light mode: the lake and pier in the middle, forest to the west, quarry to the east, town at the bottom, with ponds, caves and camps around the edges" /></a><figcaption>The whole map, zoomed all the way out.</figcaption></figure>
+  <figure><a href="/projects/keep-at-it/map-dark.webp"><img src="/projects/keep-at-it/map-dark-sm.webp" width="900" height="808" loading="lazy" alt="The same zoomed-out map in dark mode, redrawn as a night meadow" /></a><figcaption>The same map in dark mode.</figcaption></figure>
+</div>
 
 ## Light and dark
 
