@@ -32,7 +32,7 @@ The Nürburgring Nordschleife is my favorite track by a wide margin. I've driven
 
 ## Favorite car: the Porsche 992 Cup
 
-The Porsche 992 GT3 Cup was my favorite car. It's precise, demanding, and honest, and it rewards getting every input right. More on why I love Porsche in [my Porsche post](/interests/porsche/).
+The Porsche 992 GT3 Cup was my favorite car. It's precise, demanding, and honest, and it rewards getting every input right.
 
 ## The rig
 
