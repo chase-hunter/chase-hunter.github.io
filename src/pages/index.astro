@@ -7,7 +7,14 @@ import SocialIcons from '../components/SocialIcons.astro';
 const work = [
   ...(await getCollection('projects')).map((e) => ({ ...e.data, date: e.data.updated ?? e.data.until ?? e.data.date, kind: e.data.ongoing ? 'Ongoing' : 'Project' })),
 ].sort((a, b) => +b.date - +a.date).slice(0, 5);
-const recent = work.slice(0, 3).map((w) => ({ url: w.url, title: w.title.split(':')[0], when: w.date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) }));
+// Hand-picked for the hero. Edit these urls to change what shows under the social links.
+const PINNED = ['/projects/keep-at-it/', '/projects/challter/', '/dance/'];
+const projects = (await getCollection('projects')).map((e) => e.data);
+const recent = PINNED.map((u) => projects.find((p) => p.url === u)).filter((p) => p !== undefined).map((p) => ({
+  url: p.url,
+  title: p.title.split(/:| - /)[0].trim(),
+  when: (p.updated ?? p.until ?? p.date).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
+}));
 ---
 <Base>
   <section class="hero">
