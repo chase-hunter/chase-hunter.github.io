@@ -9,6 +9,7 @@ const work = [
   ...(await getCollection('projects')).map((e) => ({ ...e.data, date: e.data.updated ?? e.data.until ?? e.data.date, kind: e.data.ongoing ? 'Ongoing' : 'Project' })),
   ...(await getCollection('interests', (e) => !e.data.draft)).filter((e) => SHOW_INTERESTS && e.data.type === 'post').map((e) => ({ ...e.data, kind: 'Interest' })),
 ].sort((a, b) => +b.date - +a.date).slice(0, 5);
+const recent = work.slice(0, 3).map((w) => ({ url: w.url, title: w.title.split(':')[0], when: w.date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) }));
 ---
 <Base>
   <section class="hero">
@@ -17,6 +18,14 @@ const work = [
       <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 8v10H8" /></svg>
       <p>Senior IT Specialist<br />Atlanta, Georgia</p>
       <SocialIcons class="hero-social" />
+      <nav class="hero-recent" aria-label="Recent work">
+        <p class="label">Recent</p>
+        <ul>
+          {recent.map((r) => (
+            <li><a href={r.url}><span class="r-title">{r.title}</span><span class="r-when">{r.when}</span></a></li>
+          ))}
+        </ul>
+      </nav>
     </div>
     <h1 class="display hero-name">Chase Hunter</h1>
   </section>
@@ -95,6 +104,15 @@ const work = [
   .hero-meta { position: absolute; right: var(--gutter); top: 104px; z-index: 2; }
   .hero-meta :global(.hero-social) { margin-top: 24px; }
   .hero-meta p { margin: 18px 0 0; font-size: clamp(1.05rem, 1.6vw, 1.4rem); line-height: 1.35; }
+  .hero-recent { margin: 22px -14px 0; width: 268px; padding: 12px 14px 6px; border-radius: 14px; background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .hero-recent .label { margin: 0 0 6px; font-size: 0.75rem; color: var(--muted); }
+  .hero-recent ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .hero-recent li { border-bottom: 1px solid var(--line-2); }
+  .hero-recent li:last-child { border-bottom: 0; }
+  .hero-recent a { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; font-size: 0.92rem; text-decoration: none; transition: padding 0.4s var(--ease-out), opacity 0.3s; }
+  .hero-recent ul:hover a { opacity: 0.45; }
+  .hero-recent a:hover { opacity: 1; padding-left: 6px; }
+  .r-when { flex: none; color: var(--muted); font-size: 0.78rem; }
   .arrow { width: 22px; height: 22px; fill: none; stroke: var(--fg); stroke-width: 1.4; }
   .hero-name { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 4vh, 48px); margin: 0; z-index: 1; font-size: clamp(3.6rem, 13.5vw, 15rem); white-space: nowrap; pointer-events: none; }
 
